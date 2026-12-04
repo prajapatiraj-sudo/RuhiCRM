@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ruhi-computer",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ruhi-crm-db", "database_id": "94f8d84c-0438-4c33-b4f6-5c6e9d13f10d", "migrations_dir": "migrations" }
+  ],
+  // Uploaded files (photo/signature/documents) are stored in Workers KV (free, 1 GB).
+  // To move to R2 later: enable R2, create bucket "ruhi-crm-files" and uncomment r2_buckets (binding FILES).
+  "kv_namespaces": [
+    { "binding": "FILES_KV", "id": "d1d08bc727d449a58daa5e80ea1650c4" }
+  ],
+  // "r2_buckets": [ { "binding": "FILES", "bucket_name": "ruhi-crm-files" } ],
+  "ratelimits": [
+    { "name": "SUBMIT_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "STATUS_LIMITER", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "vars": { "RETENTION_DAYS": "90" },
+  // Daily cleanup at 02:00 IST (20:30 UTC)
+  "triggers": { "crons": ["30 20 * * *"] },
+  "observability": { "enabled": true }
+}

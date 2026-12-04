@@ -1,0 +1,45 @@
+# Ruhi Computer — Online Services Portal & CRM
+
+Bilingual (English / ગુજરાતી) customer portal and admin CRM for a computer & online-services shop, running on Cloudflare Workers.
+
+- **Customer portal** (`/`): browse services, 3-step application (details → documents → review), photo/signature capture, document upload, "Other / Any service" option, tracking by ID + mobile, printable acknowledgement slip with QR code, WhatsApp sharing.
+- **Admin** (`/admin`): dashboard with stage-wise counts, service-wise report, recent activity; requests table with status updates and one-click WhatsApp updates; enquiries & follow-ups; customers; service catalog editor; shop settings.
+- **Privacy**: consent capture, private file storage, auto-deletion of documents 90 days after a request is closed, full customer erasure.
+
+## Stack
+
+| Part | Cloudflare product |
+|---|---|
+| App / API | Workers (`src/`) + static assets (`public/`) |
+| Database | D1 (`migrations/`) |
+| Uploaded files | Workers KV (`FILES_KV`); R2 is used instead if a `FILES` R2 binding is added |
+| Abuse protection | Workers rate limiting bindings |
+| Cleanup | Cron trigger, daily at 02:00 IST |
+
+## Local development
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars        # set a local admin password + session secret
+npx wrangler d1 migrations apply ruhi-crm-db --local
+npx wrangler dev                       # http://localhost:8787  (admin: /admin)
+```
+
+## Deploy
+
+```bash
+npx wrangler login
+npx wrangler d1 migrations apply ruhi-crm-db --remote   # only when migrations/ changed
+npx wrangler deploy
+```
+
+Secrets (set once, never committed):
+
+```bash
+npx wrangler secret put ADMIN_PASSWORD
+npx wrangler secret put SESSION_SECRET   # any long random string
+```
+
+## Database changes
+
+Add a new numbered file in `migrations/` (e.g. `0005_something.sql`) and apply it with the migrations command above. Never edit an already-applied migration.

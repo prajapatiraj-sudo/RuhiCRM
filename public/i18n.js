@@ -1,0 +1,233 @@
+// Shared English / ગુજરાતી strings. t("key") returns the current language's text.
+const I18N = {
+  en: {
+    shop: "Ruhi Computer",
+    tagline: "Online Services & Computer Solutions",
+    services: "Services", track: "Track request", privacy: "Privacy",
+    apply: "Apply", fee: "Fee", onRequest: "Ask at shop",
+    yourDetails: "Your details", name: "Full name", mobile: "Mobile number", email: "Email (optional)",
+    address: "Address (optional)", details: "Anything else we should know? (optional)",
+    serviceDetails: "Service details", documents: "Documents", required: "required", optional: "optional",
+    photo: "Passport-size photo", photoHint: "Clear face, plain background. Use camera or gallery.",
+    signature: "Signature", signHint: "Sign inside the box with your finger or mouse.", clear: "Clear",
+    chooseFile: "Choose file / take photo", fileHint: "JPG, PNG or PDF, max 5 MB",
+    consentTitle: "Consent",
+    consentText: "I agree that Ruhi Computer may use the details and documents above only to provide this service and to contact me about it. Documents are deleted {days} days after the request is closed, or earlier if I ask.",
+    readPrivacy: "Read privacy notice",
+    submit: "Submit request", submitting: "Submitting…", uploading: "Uploading",
+    back: "Back", retry: "Try again",
+    doneTitle: "Request submitted!", doneText: "Save your tracking ID. Use it with your mobile number to check status.",
+    trackingId: "Tracking ID", copy: "Copy", copied: "Copied", trackNow: "Track now", newRequest: "New request",
+    checkStatus: "Check status", notFound: "No request found",
+    status: "Status", lastUpdate: "Last update", remark: "Message from shop", submittedOn: "Submitted on",
+    errName: "Please enter your name", errMobile: "Enter a valid 10-digit mobile number",
+    errConsent: "Please accept the consent to continue", errRequired: "Required",
+    errPhoto: "Please add your photo", errSign: "Please sign in the box", errType: "Only JPG, PNG, WEBP or PDF", errSize: "File is larger than 5 MB",
+    privacyTitle: "Privacy notice",
+    privacyBody: `<p><b>What we collect:</b> your name, mobile number, and only the details, documents, photo and signature that the selected service needs. Email and address are optional.</p>
+      <p><b>Why:</b> only to complete the service you asked for, to contact you about it, and to keep a record of the work done.</p>
+      <p><b>Who sees it:</b> only Ruhi Computer staff. Where a service requires it (e.g. a government form), we submit your details to that department's official portal. We never sell or share your data for marketing.</p>
+      <p><b>How long:</b> uploaded documents, photo and signature are deleted automatically {days} days after your request is closed. Basic contact details are kept as a customer record.</p>
+      <p><b>Your rights:</b> you can ask us to correct or delete your data, or withdraw consent, at any time by contacting the shop.</p>
+      <p><b>Please do not upload</b> your full Aadhaar number. If Aadhaar is needed as proof, upload a <b>masked Aadhaar</b> (only last 4 digits visible), which you can download from the UIDAI website.</p>`,
+    close: "Close",
+    // status names
+    st_submitted: "Received", st_in_review: "Under review", st_docs_needed: "Documents needed", st_in_progress: "In progress",
+    st_completed: "Completed", st_rejected: "Rejected", st_cancelled: "Cancelled",
+    // admin
+    login: "Login", password: "Password", wrongPassword: "Wrong password", logout: "Logout",
+    dashboard: "Dashboard", requests: "Requests", enquiries: "Enquiries", customers: "Customers",
+    addEnquiry: "+ Enquiry", addCustomer: "+ Customer", addService: "+ Service",
+    all: "All", open: "Open", search: "Search name / mobile / ID…",
+    totalCustomers: "Customers", totalEnquiries: "Enquiries", openRequests: "Open requests", followupsDue: "Follow-ups due",
+    todaysFollowups: "Today's follow-ups", noFollowups: "No pending follow-ups 🎉", latestRequests: "Latest open requests",
+    nothing: "Nothing here yet",
+    en_new: "New", en_followup: "Follow-up", en_converted: "Converted", en_lost: "Lost",
+    save: "Save", cancel: "Cancel", edit: "Edit", delete: "Delete",
+    updateStatus: "Update status", note: "Note", showToCustomer: "Show this note to customer",
+    internalNotes: "Internal notes (staff only)", files: "Files", noFiles: "No files",
+    deleteDocs: "Delete documents", docsDeleted: "Documents deleted on", timeline: "Timeline",
+    confirmDeleteDocs: "Delete all uploaded documents of this request? This cannot be undone.",
+    confirmDelete: "Delete permanently? This cannot be undone.",
+    confirmDeleteCustomer: "This deletes the customer, all enquiries, requests and documents. Continue?",
+    nameEn: "Name (English)", nameGu: "Name (ગુજરાતી)", descEn: "Description (English)", descGu: "Description (ગુજરાતી)",
+    docsList: "Documents (one per line: English | ગુજરાતી, start with * if required)",
+    fieldsList: "Extra questions (one per line: English | ગુજરાતી, start with * if required)",
+    needsPhoto: "Needs photo", needsSign: "Needs signature", active: "Active (visible to customers)", sortOrder: "Sort order",
+    customerPortal: "Customer portal ↗", source: "Source", budget: "Budget (₹)", nextFollowup: "Next follow-up",
+    subject: "What do they need? *", newCustomer: "— New customer —", customer: "Customer", addNote: "Add note",
+    callNote: "What did the customer say?", whatsapp: "WhatsApp",
+    settings: "Settings", shopPhone: "Shop phone", shopEmail: "Shop email", shopAddress: "Shop address", saved: "Saved ✓",
+    settingsHint: "Shown to customers on the privacy notice as the contact for data questions and deletion requests.",
+    contactUs: "Contact for data questions / deletion",
+    heroTitle: "Government & online services, made simple",
+    heroSub: "Apply from your phone, upload documents securely and track your request — no need to stand in line.",
+    searchServices: "Search services — PAN, form, repair…", allServices: "All services", noMatch: "No matching service.",
+    cantFind: "Can't find your service?", cantFindSub: "Apply under \"Other / Any Online Service\" and tell us what you need.",
+    howItWorks: "How it works",
+    how1: "Choose a service", how1d: "Pick from the list, or choose Other for anything else.",
+    how2: "Fill details & upload", how2d: "Photo, signature and documents — straight from your phone.",
+    how3: "Track your request", how3d: "Get a tracking ID and see updates anytime.",
+    secureNote: "Your documents are private — only shop staff can see them, and they are deleted automatically after the work is done.",
+    stepDetails: "Details", stepDocuments: "Documents", stepReview: "Review",
+    next: "Continue", prev: "Back", stepOf: "Step {n} of 3",
+    otherDocs: "Other documents", addDocument: "Add another document", docName: "Document name (e.g. Ration card)",
+    remove: "Remove", noDocsNeeded: "No documents are required for this service. You can still add any document below.",
+    optionalPhoto: "Photo (optional)", optionalSign: "Signature (optional)", addSignature: "Add signature",
+    reviewTitle: "Check your details", applyingFor: "Applying for", needHelp: "Need help?", callUs: "Call us",
+    viewDetails: "View details", requiredDocs: "Documents required",
+    slip: "Acknowledgement slip", printSlip: "Download / Print slip", slipTitle: "Acknowledgement Slip",
+    applicant: "Applicant", docsReceived: "Documents received", serviceLbl: "Service",
+    slipNote: "Keep this slip safe. To check status, scan the QR code or visit {url} and enter your Tracking ID and mobile number.",
+    slipFooter: "This is a computer-generated acknowledgement of your application. It is not a payment receipt.",
+    printedOn: "Printed on", slipHint: "On the print screen choose \"Save as PDF\" to download.",
+    stageOverview: "Requests by stage", todayNew: "New today", thisWeek: "Last 7 days", completedMonth: "Completed this month",
+    completedToday: "Completed today", totalRequests: "Total requests", serviceReport: "Service-wise report", total: "Total",
+    recentActivity: "Recent activity", waUpdate: "WhatsApp update", shareWhatsApp: "Share on WhatsApp",
+    sharePortal: "Share portal on WhatsApp", portalLink: "Customer portal link", copyLink: "Copy link",
+    colId: "Tracking ID", colCustomer: "Customer", colService: "Service", colStatus: "Status", colDate: "Received", colUpdated: "Updated",
+    waAfterSave: "Saved ✓ Send this update to the customer on WhatsApp?", allServicesFilter: "All services",
+    waMsg: "Hello {name},\nUpdate from *Ruhi Computer* 🙏\n\n*Service:* {service}\n*Tracking ID:* {code}\n*Status:* {status}{remark}\n\nTrack status: {track}\nDownload slip: {slip}\n\nFor help call {phone}.",
+    waRemark: "\n*Message:* {remark}",
+    waSelf: "My application at *Ruhi Computer*\n*Service:* {service}\n*Tracking ID:* {code}\n\nTrack status: {track}\nSlip: {slip}",
+    waPortal: "Apply online at *Ruhi Computer* — PAN card, online forms, printing, computer repair and more. English & ગુજરાતી.\n{url}\n📞 {phone}",
+  },
+  gu: {
+    shop: "રુહી કમ્પ્યુટર",
+    tagline: "ઓનલાઇન સેવાઓ અને કમ્પ્યુટર સોલ્યુશન્સ",
+    services: "સેવાઓ", track: "અરજીની સ્થિતિ", privacy: "ગોપનીયતા",
+    apply: "અરજી કરો", fee: "ફી", onRequest: "દુકાને પૂછો",
+    yourDetails: "તમારી વિગતો", name: "પૂરું નામ", mobile: "મોબાઇલ નંબર", email: "ઇમેઇલ (વૈકલ્પિક)",
+    address: "સરનામું (વૈકલ્પિક)", details: "બીજી કોઈ માહિતી? (વૈકલ્પિક)",
+    serviceDetails: "સેવાની વિગતો", documents: "દસ્તાવેજો", required: "જરૂરી", optional: "વૈકલ્પિક",
+    photo: "પાસપોર્ટ સાઇઝ ફોટો", photoHint: "ચહેરો સ્પષ્ટ, સાદી પૃષ્ઠભૂમિ. કેમેરા અથવા ગેલેરીમાંથી.",
+    signature: "સહી", signHint: "બોક્સમાં આંગળી અથવા માઉસથી સહી કરો.", clear: "ભૂંસો",
+    chooseFile: "ફાઇલ પસંદ કરો / ફોટો લો", fileHint: "JPG, PNG અથવા PDF, વધુમાં વધુ 5 MB",
+    consentTitle: "સંમતિ",
+    consentText: "હું સંમત છું કે રુહી કમ્પ્યુટર ઉપરની વિગતો અને દસ્તાવેજોનો ઉપયોગ ફક્ત આ સેવા આપવા અને તે અંગે મારો સંપર્ક કરવા માટે કરી શકે છે. અરજી બંધ થયાના {days} દિવસ પછી, અથવા હું કહું તો તે પહેલાં, દસ્તાવેજો કાઢી નાખવામાં આવશે.",
+    readPrivacy: "ગોપનીયતા સૂચના વાંચો",
+    submit: "અરજી સબમિટ કરો", submitting: "સબમિટ થઈ રહ્યું છે…", uploading: "અપલોડ થઈ રહ્યું છે",
+    back: "પાછા", retry: "ફરી પ્રયાસ કરો",
+    doneTitle: "અરજી સબમિટ થઈ ગઈ!", doneText: "તમારો ટ્રેકિંગ ID સાચવી રાખો. મોબાઇલ નંબર સાથે સ્થિતિ જોવા માટે તેનો ઉપયોગ કરો.",
+    trackingId: "ટ્રેકિંગ ID", copy: "કૉપી", copied: "કૉપી થયું", trackNow: "સ્થિતિ જુઓ", newRequest: "નવી અરજી",
+    checkStatus: "સ્થિતિ તપાસો", notFound: "કોઈ અરજી મળી નથી",
+    status: "સ્થિતિ", lastUpdate: "છેલ્લો સુધારો", remark: "દુકાન તરફથી સંદેશ", submittedOn: "સબમિટ તારીખ",
+    errName: "કૃપા કરીને તમારું નામ લખો", errMobile: "સાચો 10 અંકનો મોબાઇલ નંબર લખો",
+    errConsent: "આગળ વધવા સંમતિ સ્વીકારો", errRequired: "જરૂરી",
+    errPhoto: "કૃપા કરીને ફોટો ઉમેરો", errSign: "કૃપા કરીને બોક્સમાં સહી કરો", errType: "ફક્ત JPG, PNG, WEBP અથવા PDF", errSize: "ફાઇલ 5 MB કરતાં મોટી છે",
+    privacyTitle: "ગોપનીયતા સૂચના",
+    privacyBody: `<p><b>અમે શું લઈએ છીએ:</b> તમારું નામ, મોબાઇલ નંબર અને પસંદ કરેલી સેવા માટે જરૂરી હોય તેટલી જ વિગતો, દસ્તાવેજો, ફોટો અને સહી. ઇમેઇલ અને સરનામું વૈકલ્પિક છે.</p>
+      <p><b>શા માટે:</b> ફક્ત તમે માંગેલી સેવા પૂરી કરવા, તે અંગે તમારો સંપર્ક કરવા અને કરેલા કામનો રેકોર્ડ રાખવા.</p>
+      <p><b>કોણ જોઈ શકે:</b> ફક્ત રુહી કમ્પ્યુટરનો સ્ટાફ. જ્યાં સેવા માટે જરૂરી હોય (જેમ કે સરકારી ફોર્મ), ત્યાં અમે તમારી વિગતો તે વિભાગના સત્તાવાર પોર્ટલ પર સબમિટ કરીએ છીએ. માર્કેટિંગ માટે અમે ક્યારેય તમારો ડેટા વેચતા કે શેર કરતા નથી.</p>
+      <p><b>કેટલો સમય:</b> અપલોડ કરેલા દસ્તાવેજો, ફોટો અને સહી અરજી બંધ થયાના {days} દિવસ પછી આપમેળે કાઢી નાખવામાં આવે છે. મૂળભૂત સંપર્ક વિગતો ગ્રાહક રેકોર્ડ તરીકે રહે છે.</p>
+      <p><b>તમારા અધિકારો:</b> દુકાનનો સંપર્ક કરીને તમે ગમે ત્યારે તમારો ડેટા સુધારવા કે કાઢી નાખવા, અથવા સંમતિ પાછી ખેંચવા કહી શકો છો.</p>
+      <p><b>કૃપા કરીને</b> તમારો પૂરો આધાર નંબર અપલોડ કરશો નહીં. જો આધાર પુરાવા તરીકે જોઈએ, તો <b>માસ્ક્ડ આધાર</b> (ફક્ત છેલ્લા 4 અંક દેખાય) અપલોડ કરો, જે UIDAI વેબસાઇટ પરથી ડાઉનલોડ થાય છે.</p>`,
+    close: "બંધ કરો",
+    st_submitted: "મળી ગઈ", st_in_review: "તપાસ ચાલુ", st_docs_needed: "દસ્તાવેજો જોઈએ", st_in_progress: "કામ ચાલુ",
+    st_completed: "પૂર્ણ", st_rejected: "નામંજૂર", st_cancelled: "રદ",
+    login: "લોગિન", password: "પાસવર્ડ", wrongPassword: "ખોટો પાસવર્ડ", logout: "લોગઆઉટ",
+    dashboard: "ડેશબોર્ડ", requests: "અરજીઓ", enquiries: "પૂછપરછ", customers: "ગ્રાહકો",
+    addEnquiry: "+ પૂછપરછ", addCustomer: "+ ગ્રાહક", addService: "+ સેવા",
+    all: "બધું", open: "ખુલ્લી", search: "નામ / મોબાઇલ / ID શોધો…",
+    totalCustomers: "ગ્રાહકો", totalEnquiries: "પૂછપરછ", openRequests: "ખુલ્લી અરજીઓ", followupsDue: "બાકી ફોલો-અપ",
+    todaysFollowups: "આજના ફોલો-અપ", noFollowups: "કોઈ ફોલો-અપ બાકી નથી 🎉", latestRequests: "નવી ખુલ્લી અરજીઓ",
+    nothing: "હજુ કંઈ નથી",
+    en_new: "નવી", en_followup: "ફોલો-અપ", en_converted: "ગ્રાહક બન્યા", en_lost: "ગુમાવ્યા",
+    save: "સાચવો", cancel: "રદ કરો", edit: "ફેરફાર", delete: "કાઢી નાખો",
+    updateStatus: "સ્થિતિ બદલો", note: "નોંધ", showToCustomer: "આ નોંધ ગ્રાહકને બતાવો",
+    internalNotes: "આંતરિક નોંધ (ફક્ત સ્ટાફ)", files: "ફાઇલો", noFiles: "કોઈ ફાઇલ નથી",
+    deleteDocs: "દસ્તાવેજો કાઢી નાખો", docsDeleted: "દસ્તાવેજો કાઢી નાખ્યા તારીખ", timeline: "ઇતિહાસ",
+    confirmDeleteDocs: "આ અરજીના બધા અપલોડ કરેલા દસ્તાવેજો કાઢી નાખવા છે? આ પાછું નહીં આવે.",
+    confirmDelete: "કાયમ માટે કાઢી નાખવું છે? આ પાછું નહીં આવે.",
+    confirmDeleteCustomer: "આનાથી ગ્રાહક, બધી પૂછપરછ, અરજીઓ અને દસ્તાવેજો કાઢી નાખવામાં આવશે. આગળ વધવું છે?",
+    nameEn: "નામ (English)", nameGu: "નામ (ગુજરાતી)", descEn: "વર્ણન (English)", descGu: "વર્ણન (ગુજરાતી)",
+    docsList: "દસ્તાવેજો (દરેક લાઇનમાં: English | ગુજરાતી, જરૂરી હોય તો શરૂઆતમાં *)",
+    fieldsList: "વધારાના પ્રશ્નો (દરેક લાઇનમાં: English | ગુજરાતી, જરૂરી હોય તો શરૂઆતમાં *)",
+    needsPhoto: "ફોટો જોઈએ", needsSign: "સહી જોઈએ", active: "ચાલુ (ગ્રાહકોને દેખાય)", sortOrder: "ક્રમ",
+    customerPortal: "ગ્રાહક પોર્ટલ ↗", source: "સ્ત્રોત", budget: "બજેટ (₹)", nextFollowup: "આગામી ફોલો-અપ",
+    subject: "શું જોઈએ છે? *", newCustomer: "— નવો ગ્રાહક —", customer: "ગ્રાહક", addNote: "નોંધ ઉમેરો",
+    callNote: "ગ્રાહકે શું કહ્યું?", whatsapp: "WhatsApp",
+    settings: "સેટિંગ્સ", shopPhone: "દુકાનનો ફોન", shopEmail: "દુકાનનો ઇમેઇલ", shopAddress: "દુકાનનું સરનામું", saved: "સચવાયું ✓",
+    settingsHint: "ગોપનીયતા સૂચનામાં ડેટા અંગેના પ્રશ્નો અને કાઢી નાખવાની વિનંતી માટે સંપર્ક તરીકે ગ્રાહકોને બતાવવામાં આવે છે.",
+    contactUs: "ડેટા અંગેના પ્રશ્નો / કાઢી નાખવા માટે સંપર્ક",
+    heroTitle: "સરકારી અને ઓનલાઇન સેવાઓ, હવે સરળ",
+    heroSub: "ફોનથી અરજી કરો, દસ્તાવેજો સુરક્ષિત રીતે અપલોડ કરો અને અરજીની સ્થિતિ જુઓ — લાઇનમાં ઊભા રહેવાની જરૂર નથી.",
+    searchServices: "સેવા શોધો — પાન, ફોર્મ, રિપેર…", allServices: "બધી સેવાઓ", noMatch: "કોઈ સેવા મળી નથી.",
+    cantFind: "તમારી સેવા મળતી નથી?", cantFindSub: "\"અન્ય / કોઈપણ ઓનલાઇન સેવા\" માં અરજી કરો અને તમને શું જોઈએ છે તે જણાવો.",
+    howItWorks: "કેવી રીતે કામ કરે છે",
+    how1: "સેવા પસંદ કરો", how1d: "યાદીમાંથી પસંદ કરો, અથવા બીજું કંઈ હોય તો 'અન્ય' પસંદ કરો.",
+    how2: "વિગતો ભરો અને અપલોડ કરો", how2d: "ફોટો, સહી અને દસ્તાવેજો — સીધા તમારા ફોનથી.",
+    how3: "અરજીની સ્થિતિ જુઓ", how3d: "ટ્રેકિંગ ID મેળવો અને ગમે ત્યારે અપડેટ જુઓ.",
+    secureNote: "તમારા દસ્તાવેજો ખાનગી છે — ફક્ત દુકાનનો સ્ટાફ જોઈ શકે છે, અને કામ પૂરું થયા પછી આપમેળે કાઢી નાખવામાં આવે છે.",
+    stepDetails: "વિગતો", stepDocuments: "દસ્તાવેજો", stepReview: "ચકાસણી",
+    next: "આગળ વધો", prev: "પાછા", stepOf: "પગલું {n} / 3",
+    otherDocs: "અન્ય દસ્તાવેજો", addDocument: "બીજો દસ્તાવેજ ઉમેરો", docName: "દસ્તાવેજનું નામ (દા.ત. રેશન કાર્ડ)",
+    remove: "દૂર કરો", noDocsNeeded: "આ સેવા માટે કોઈ દસ્તાવેજ જરૂરી નથી. છતાં તમે નીચે કોઈપણ દસ્તાવેજ ઉમેરી શકો છો.",
+    optionalPhoto: "ફોટો (વૈકલ્પિક)", optionalSign: "સહી (વૈકલ્પિક)", addSignature: "સહી ઉમેરો",
+    reviewTitle: "તમારી વિગતો તપાસો", applyingFor: "અરજી", needHelp: "મદદ જોઈએ છે?", callUs: "અમને કૉલ કરો",
+    viewDetails: "વિગતો જુઓ", requiredDocs: "જરૂરી દસ્તાવેજો",
+    slip: "પહોંચ", printSlip: "પહોંચ ડાઉનલોડ / પ્રિન્ટ કરો", slipTitle: "અરજીની પહોંચ",
+    applicant: "અરજદાર", docsReceived: "મળેલા દસ્તાવેજો", serviceLbl: "સેવા",
+    slipNote: "આ પહોંચ સાચવી રાખો. સ્થિતિ જોવા માટે QR કોડ સ્કેન કરો અથવા {url} પર જઈ ટ્રેકિંગ ID અને મોબાઇલ નંબર નાખો.",
+    slipFooter: "આ તમારી અરજીની કમ્પ્યુટર દ્વારા બનાવેલી પહોંચ છે. આ ચુકવણીની રસીદ નથી.",
+    printedOn: "પ્રિન્ટ તારીખ", slipHint: "પ્રિન્ટ સ્ક્રીન પર ડાઉનલોડ કરવા \"Save as PDF\" પસંદ કરો.",
+    stageOverview: "સ્થિતિ પ્રમાણે અરજીઓ", todayNew: "આજે નવી", thisWeek: "છેલ્લા 7 દિવસ", completedMonth: "આ મહિને પૂર્ણ",
+    completedToday: "આજે પૂર્ણ", totalRequests: "કુલ અરજીઓ", serviceReport: "સેવા પ્રમાણે રિપોર્ટ", total: "કુલ",
+    recentActivity: "તાજેતરની પ્રવૃત્તિ", waUpdate: "WhatsApp અપડેટ", shareWhatsApp: "WhatsApp પર શેર કરો",
+    sharePortal: "પોર્ટલ WhatsApp પર શેર કરો", portalLink: "ગ્રાહક પોર્ટલ લિંક", copyLink: "લિંક કૉપી કરો",
+    colId: "ટ્રેકિંગ ID", colCustomer: "ગ્રાહક", colService: "સેવા", colStatus: "સ્થિતિ", colDate: "મળી", colUpdated: "સુધારો",
+    waAfterSave: "સચવાયું ✓ આ અપડેટ ગ્રાહકને WhatsApp પર મોકલવું છે?", allServicesFilter: "બધી સેવાઓ",
+    waMsg: "નમસ્તે {name},\n*રુહી કમ્પ્યુટર* તરફથી અપડેટ 🙏\n\n*સેવા:* {service}\n*ટ્રેકિંગ ID:* {code}\n*સ્થિતિ:* {status}{remark}\n\nસ્થિતિ જુઓ: {track}\nપહોંચ ડાઉનલોડ કરો: {slip}\n\nમદદ માટે કૉલ કરો {phone}.",
+    waRemark: "\n*સંદેશ:* {remark}",
+    waSelf: "*રુહી કમ્પ્યુટર* માં મારી અરજી\n*સેવા:* {service}\n*ટ્રેકિંગ ID:* {code}\n\nસ્થિતિ જુઓ: {track}\nપહોંચ: {slip}",
+    waPortal: "*રુહી કમ્પ્યુટર* પર ઓનલાઇન અરજી કરો — પાન કાર્ડ, ઓનલાઇન ફોર્મ, પ્રિન્ટિંગ, કમ્પ્યુટર રિપેર અને વધુ. English અને ગુજરાતી.\n{url}\n📞 {phone}",
+  },
+};
+
+let LANG = "en";
+try { LANG = localStorage.getItem("lang") || (navigator.language?.startsWith("gu") ? "gu" : "en"); } catch {}
+if (!I18N[LANG]) LANG = "en";
+
+// Translate in a specific language (e.g. the customer's language for WhatsApp messages)
+function tl(lang, key, vars = {}) {
+  let s = (I18N[lang] || I18N.en)[key] ?? I18N.en[key] ?? key;
+  for (const [k, v] of Object.entries(vars)) s = s.replaceAll("{" + k + "}", v ?? "");
+  return s;
+}
+function t(key, vars = {}) {
+  let s = I18N[LANG][key] ?? I18N.en[key] ?? key;
+  for (const [k, v] of Object.entries(vars)) s = s.replaceAll("{" + k + "}", v);
+  return s;
+}
+// Pick the right-language value from an object with *_en / *_gu fields or {en, gu}
+function L(obj, base) {
+  if (!obj) return "";
+  if (base) return (LANG === "gu" && obj[base + "_gu"]) || obj[base + "_en"] || "";
+  return (LANG === "gu" && obj.gu) || obj.en || "";
+}
+function setLang(l, rerender) {
+  LANG = l;
+  try { localStorage.setItem("lang", l); } catch {}
+  document.documentElement.lang = l;
+  applyI18n();
+  rerender && rerender();
+}
+function applyI18n() {
+  document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => (el.placeholder = t(el.dataset.i18nPh)));
+  document.querySelectorAll(".lang-switch button").forEach((b) => b.classList.toggle("active", b.dataset.lang === LANG));
+}
+function langSwitchHTML() {
+  return `<div class="lang-switch" role="group" aria-label="Language">
+    <button type="button" data-lang="en">English</button><button type="button" data-lang="gu">ગુજરાતી</button></div>`;
+}
+function bindLangSwitch(rerender) {
+  document.querySelectorAll(".lang-switch button").forEach((b) => (b.onclick = () => setLang(b.dataset.lang, rerender)));
+  document.documentElement.lang = LANG;
+  applyI18n();
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmtDate = (d) => d ? new Date(d.length === 10 ? d : d.replace(" ", "T") + "Z")
+  .toLocaleDateString(LANG === "gu" ? "gu-IN" : "en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "";
+const fmtDateTime = (d) => d ? new Date(d.replace(" ", "T") + "Z")
+  .toLocaleString(LANG === "gu" ? "gu-IN" : "en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";

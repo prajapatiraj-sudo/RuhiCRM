@@ -1,0 +1,339 @@
+// Admin API (login required): CRM customers/enquiries, service requests, services, files
+import { json, bad, str, int, bool, body, parseJSON, normPhone, getFile, deleteFiles } from "./util.js";
+
+const ENQ_STATUSES = ["new", "followup", "converted", "lost"];
+export const REQ_STATUSES = ["submitted", "in_review", "docs_needed", "in_progress", "completed", "rejected", "cancelled"];
+const CLOSED = ["completed", "rejected", "cancelled"];
+const IST_TODAY = "date('now','+330 minutes')";
+
+// For "Other / Any service" requests, show what the customer typed as the title
+function withCustomTitle(r) {
+  const out = { ...r };
+  if (r.is_custom) {
+    const asked = Object.values(parseJSON(r.extra, {}))[0];
+    if (asked) out.custom_title = asked;
+  }
+  if (typeof out.extra === "string") delete out.extra;
+  return out;
+}
+
+export async function purgeRequestFiles(env, requestId) {
+  const { results } = await env.DB.prepare("SELECT r2_key FROM request_files WHERE request_id=?").bind(requestId).all();
+  await deleteFiles(env, results.map((f) => f.r2_key));
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM request_files WHERE request_id=?").bind(requestId),
+    env.DB.prepare("UPDATE service_requests SET docs_purged_at=datetime('now') WHERE id=?").bind(requestId),
+  ]);
+  return results.length;
+}
+
+function parseLines(text) {
+  // "English | ગુજરાતી" per line, leading * = required
+  return String(text || "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 15).map((l) => {
+    const required = l.startsWith("*");
+    const [en, gu] = l.replace(/^\*\s*/, "").split("|").map((x) => x.trim());
+    return { en: en.slice(0, 120), gu: (gu || "").slice(0, 120), required };
+  });
+}
+
+export async function handleAdmin(req, env, url, seg) {
+  const db = env.DB;
+  const method = req.method;
+  const id = seg[2] ? Number(seg[2]) : null;
+
+  // ---------- stats ----------
+  if (seg[1] === "stats") {
+    const IST = (col) => `date(${col}, '+330 minutes')`;
+    const [byStatus, totals, due, reqs, period, bySvc, activity] = await db.batch([
+      db.prepare("SELECT status, COUNT(*) n FROM enquiries GROUP BY status"),
+      db.prepare("SELECT (SELECT COUNT(*) FROM customers) customers, (SELECT COUNT(*) FROM enquiries) enquiries"),
+      db.prepare(`SELECT COUNT(*) n FROM enquiries WHERE status IN ('new','followup') AND followup_date IS NOT NULL AND followup_date <= ${IST_TODAY}`),
+      db.prepare("SELECT status, COUNT(*) n FROM service_requests WHERE status!='draft' GROUP BY status"),
+      db.prepare(`SELECT
+          SUM(CASE WHEN ${IST("created_at")} = ${IST_TODAY} THEN 1 ELSE 0 END) today,
+          SUM(CASE WHEN ${IST("created_at")} >= date(${IST_TODAY}, '-6 days') THEN 1 ELSE 0 END) week,
+          SUM(CASE WHEN status='completed' AND strftime('%Y-%m', closed_at, '+330 minutes') = strftime('%Y-%m', 'now', '+330 minutes') THEN 1 ELSE 0 END) completed_month,
+          SUM(CASE WHEN status='completed' AND ${IST("closed_at")} = ${IST_TODAY} THEN 1 ELSE 0 END) completed_today,
+          COUNT(*) total
+        FROM service_requests WHERE status!='draft'`),
+      db.prepare(`SELECT s.id, s.name_en, s.name_gu, s.is_custom, COUNT(r.id) total,
+          SUM(CASE WHEN r.status IN ('completed','rejected','cancelled') THEN 0 ELSE 1 END) open,
+          SUM(CASE WHEN r.status='completed' THEN 1 ELSE 0 END) completed
+        FROM services s JOIN service_requests r ON r.service_id=s.id AND r.status!='draft'
+        GROUP BY s.id ORDER BY total DESC`),
+      db.prepare(`SELECT e.status, e.note, e.is_public, e.created_at, r.id request_id, r.code, r.name, s.name_en, s.name_gu
+        FROM request_events e JOIN service_requests r ON r.id=e.request_id JOIN services s ON s.id=r.service_id
+        WHERE r.status!='draft' ORDER BY e.id DESC LIMIT 12`),
+    ]);
+    return json({ byStatus: byStatus.results, ...totals.results[0], dueToday: due.results[0].n, requests: reqs.results,
+      period: period.results[0], byService: bySvc.results, activity: activity.results });
+  }
+
+  // ---------- customers ----------
+  if (seg[1] === "customers") {
+    if (!id && method === "GET") {
+      const q = `%${url.searchParams.get("q") || ""}%`;
+      const { results } = await db.prepare(
+        `SELECT c.*, (SELECT COUNT(*) FROM enquiries e WHERE e.customer_id=c.id) enquiry_count,
+                (SELECT COUNT(*) FROM service_requests r WHERE r.customer_id=c.id) request_count
+         FROM customers c WHERE c.name LIKE ?1 OR c.phone LIKE ?1 OR c.email LIKE ?1 ORDER BY c.id DESC LIMIT 200`).bind(q).all();
+      return json(results);
+    }
+    if (!id && method === "POST") {
+      const b = await body(req);
+      if (!str(b.name)) return bad("Name is required");
+      const row = await db.prepare("INSERT INTO customers (name, phone, email, address, notes) VALUES (?,?,?,?,?) RETURNING *")
+        .bind(str(b.name, 200), normPhone(b.phone) || null, str(b.email, 200), str(b.address), str(b.notes)).first();
+      return json(row, 201);
+    }
+    if (id && method === "GET") {
+      const c = await db.prepare("SELECT * FROM customers WHERE id=?").bind(id).first();
+      if (!c) return bad("Not found", 404);
+      const [enq, reqs] = await db.batch([
+        db.prepare("SELECT * FROM enquiries WHERE customer_id=? ORDER BY id DESC").bind(id),
+        db.prepare(`SELECT r.id, r.code, r.status, r.created_at, r.extra, s.name_en, s.name_gu, s.is_custom FROM service_requests r
+                    JOIN services s ON s.id=r.service_id WHERE r.customer_id=? AND r.status!='draft' ORDER BY r.id DESC`).bind(id),
+      ]);
+      return json({ ...c, enquiries: enq.results, requests: reqs.results.map(withCustomTitle) });
+    }
+    if (id && method === "PUT") {
+      const b = await body(req);
+      if (!str(b.name)) return bad("Name is required");
+      const row = await db.prepare("UPDATE customers SET name=?, phone=?, email=?, address=?, notes=?, updated_at=datetime('now') WHERE id=? RETURNING *")
+        .bind(str(b.name, 200), normPhone(b.phone) || null, str(b.email, 200), str(b.address), str(b.notes), id).first();
+      return row ? json(row) : bad("Not found", 404);
+    }
+    if (id && method === "DELETE") {
+      // Full erasure: files in R2, requests, enquiries, customer
+      const { results } = await db.prepare("SELECT id FROM service_requests WHERE customer_id=?").bind(id).all();
+      for (const r of results) await purgeRequestFiles(env, r.id);
+      await db.batch([
+        db.prepare("DELETE FROM request_events WHERE request_id IN (SELECT id FROM service_requests WHERE customer_id=?)").bind(id),
+        db.prepare("DELETE FROM service_requests WHERE customer_id=?").bind(id),
+        db.prepare("DELETE FROM followups WHERE enquiry_id IN (SELECT id FROM enquiries WHERE customer_id=?)").bind(id),
+        db.prepare("DELETE FROM enquiries WHERE customer_id=?").bind(id),
+        db.prepare("DELETE FROM customers WHERE id=?").bind(id),
+      ]);
+      return json({ ok: true });
+    }
+  }
+
+  // ---------- enquiries ----------
+  if (seg[1] === "enquiries") {
+    if (!id && method === "GET") {
+      const status = url.searchParams.get("status");
+      const q = `%${url.searchParams.get("q") || ""}%`;
+      const due = url.searchParams.get("due") === "1";
+      let sql = `SELECT e.*, c.name customer_name, c.phone customer_phone FROM enquiries e JOIN customers c ON c.id=e.customer_id
+                 WHERE (e.subject LIKE ?1 OR c.name LIKE ?1 OR c.phone LIKE ?1)`;
+      const args = [q];
+      if (status && ENQ_STATUSES.includes(status)) { sql += " AND e.status=?2"; args.push(status); }
+      if (due) sql += ` AND e.status IN ('new','followup') AND e.followup_date IS NOT NULL AND e.followup_date <= ${IST_TODAY}`;
+      sql += due ? " ORDER BY e.followup_date ASC LIMIT 200" : " ORDER BY e.id DESC LIMIT 200";
+      return json((await db.prepare(sql).bind(...args).all()).results);
+    }
+    if (!id && method === "POST") {
+      const b = await body(req);
+      let customerId = int(b.customer_id);
+      if (!str(b.subject)) return bad("Subject is required");
+      if (!customerId) {
+        if (!str(b.customer_name)) return bad("Choose a customer or enter a new name");
+        const phone = normPhone(b.customer_phone) || null;
+        const existing = phone ? await db.prepare("SELECT id FROM customers WHERE phone=?").bind(phone).first() : null;
+        customerId = existing?.id ?? (await db.prepare("INSERT INTO customers (name, phone) VALUES (?,?) RETURNING id")
+          .bind(str(b.customer_name, 200), phone).first()).id;
+      }
+      const status = ENQ_STATUSES.includes(b.status) ? b.status : "new";
+      const row = await db.prepare(`INSERT INTO enquiries (customer_id, subject, details, source, status, budget, followup_date)
+                                    VALUES (?,?,?,?,?,?,?) RETURNING *`)
+        .bind(customerId, str(b.subject, 300), str(b.details), str(b.source, 50), status, int(b.budget), str(b.followup_date, 10)).first();
+      return json(row, 201);
+    }
+    if (id && !seg[3] && method === "GET") {
+      const e = await db.prepare(`SELECT e.*, c.name customer_name, c.phone customer_phone FROM enquiries e
+                                  JOIN customers c ON c.id=e.customer_id WHERE e.id=?`).bind(id).first();
+      if (!e) return bad("Not found", 404);
+      const { results } = await db.prepare("SELECT * FROM followups WHERE enquiry_id=? ORDER BY id DESC").bind(id).all();
+      return json({ ...e, followups: results });
+    }
+    if (id && !seg[3] && method === "PUT") {
+      const b = await body(req);
+      if (!str(b.subject)) return bad("Subject is required");
+      const status = ENQ_STATUSES.includes(b.status) ? b.status : "new";
+      const row = await db.prepare(`UPDATE enquiries SET subject=?, details=?, source=?, status=?, budget=?, followup_date=?, updated_at=datetime('now')
+                                    WHERE id=? RETURNING *`)
+        .bind(str(b.subject, 300), str(b.details), str(b.source, 50), status, int(b.budget), str(b.followup_date, 10), id).first();
+      return row ? json(row) : bad("Not found", 404);
+    }
+    if (id && !seg[3] && method === "DELETE") {
+      await db.batch([
+        db.prepare("DELETE FROM followups WHERE enquiry_id=?").bind(id),
+        db.prepare("DELETE FROM enquiries WHERE id=?").bind(id),
+      ]);
+      return json({ ok: true });
+    }
+    if (id && seg[3] === "followups" && method === "POST") {
+      const b = await body(req);
+      if (!str(b.note)) return bad("Note is empty");
+      const sets = ["updated_at=datetime('now')"], args = [];
+      if (ENQ_STATUSES.includes(b.status)) { sets.push("status=?"); args.push(b.status); }
+      if (b.followup_date !== undefined) { sets.push("followup_date=?"); args.push(str(b.followup_date, 10)); }
+      await db.batch([
+        db.prepare("INSERT INTO followups (enquiry_id, note) VALUES (?,?)").bind(id, str(b.note)),
+        db.prepare(`UPDATE enquiries SET ${sets.join(", ")} WHERE id=?`).bind(...args, id),
+      ]);
+      return json({ ok: true }, 201);
+    }
+  }
+
+  // ---------- service requests ----------
+  if (seg[1] === "requests") {
+    if (!id && method === "GET") {
+      const status = url.searchParams.get("status");
+      const q = `%${url.searchParams.get("q") || ""}%`;
+      let sql = `SELECT r.id, r.code, r.name, r.phone, r.status, r.created_at, r.updated_at, r.lang, r.extra, s.name_en, s.name_gu, s.is_custom,
+                        (SELECT COUNT(*) FROM request_files f WHERE f.request_id=r.id) nfiles
+                 FROM service_requests r JOIN services s ON s.id=r.service_id
+                 WHERE r.status!='draft' AND (r.code LIKE ?1 OR r.name LIKE ?1 OR r.phone LIKE ?1)`;
+      const args = [q];
+      if (status === "open") sql += " AND r.status NOT IN ('completed','rejected','cancelled')";
+      else if (REQ_STATUSES.includes(status)) { sql += " AND r.status=?2"; args.push(status); }
+      const svc = Number(url.searchParams.get("service") || 0);
+      if (svc) { sql += ` AND r.service_id=?${args.length + 1}`; args.push(svc); }
+      sql += " ORDER BY r.id DESC LIMIT 300";
+      return json((await db.prepare(sql).bind(...args).all()).results.map(withCustomTitle));
+    }
+    if (id && !seg[3] && method === "GET") {
+      const r = await db.prepare(`SELECT r.*, s.name_en, s.name_gu, s.is_custom FROM service_requests r
+                                  JOIN services s ON s.id=r.service_id WHERE r.id=?`).bind(id).first();
+      if (!r) return bad("Not found", 404);
+      const [files, events] = await db.batch([
+        db.prepare("SELECT id, kind, label, content_type, size, created_at FROM request_files WHERE request_id=? ORDER BY id").bind(id),
+        db.prepare("SELECT * FROM request_events WHERE request_id=? ORDER BY id DESC").bind(id),
+      ]);
+      return json({ ...withCustomTitle(r), extra: parseJSON(r.extra, {}), files: files.results, events: events.results });
+    }
+    if (id && !seg[3] && method === "PUT") {
+      // Status update + note (public note is shown to the customer on the tracking page)
+      const b = await body(req);
+      const r = await db.prepare("SELECT status FROM service_requests WHERE id=?").bind(id).first();
+      if (!r) return bad("Not found", 404);
+      const status = REQ_STATUSES.includes(b.status) ? b.status : r.status;
+      const note = str(b.note, 1000);
+      const isPublic = bool(b.is_public);
+      const stmts = [db.prepare(
+        `UPDATE service_requests SET status=?, internal_notes=COALESCE(?, internal_notes),
+           public_remark=CASE WHEN ?=1 AND ? IS NOT NULL THEN ? WHEN ?=1 THEN NULL ELSE public_remark END,
+           closed_at=CASE WHEN ? IN ('completed','rejected','cancelled') THEN COALESCE(closed_at, datetime('now')) ELSE NULL END,
+           updated_at=datetime('now') WHERE id=?`)
+        .bind(status, str(b.internal_notes, 4000), isPublic, note, note, status !== r.status ? 1 : 0, status, id)];
+      const ev = (st, n, pub) => db.prepare("INSERT INTO request_events (request_id, status, note, is_public) VALUES (?,?,?,?)").bind(id, st, n, pub);
+      const changed = status !== r.status;
+      if (changed && (isPublic || !note)) stmts.push(ev(status, note, 1));          // status change (+ public note)
+      else if (changed) stmts.push(ev(status, null, 1), ev(null, note, 0));          // status public, note private
+      else if (note) stmts.push(ev(null, note, isPublic));                           // note only
+      await db.batch(stmts);
+      return json({ ok: true });
+    }
+    if (id && seg[3] === "purge-files" && method === "POST") {
+      const n = await purgeRequestFiles(env, id);
+      await db.prepare("INSERT INTO request_events (request_id, note) VALUES (?, ?)").bind(id, `Documents deleted (${n} files)`).run();
+      return json({ ok: true, deleted: n });
+    }
+    if (id && !seg[3] && method === "DELETE") {
+      await purgeRequestFiles(env, id);
+      await db.batch([
+        db.prepare("DELETE FROM request_events WHERE request_id=?").bind(id),
+        db.prepare("DELETE FROM service_requests WHERE id=?").bind(id),
+      ]);
+      return json({ ok: true });
+    }
+  }
+
+  // ---------- files (private, streamed from R2) ----------
+  if (seg[1] === "files" && id && method === "GET") {
+    const f = await db.prepare("SELECT * FROM request_files WHERE id=?").bind(id).first();
+    if (!f) return bad("Not found", 404);
+    const obj = await getFile(env, f.r2_key);
+    if (!obj) return bad("File missing", 404);
+    const name = `${f.label || f.kind}`.replace(/[^\w.-]+/g, "_") + "." + f.r2_key.split(".").pop();
+    return new Response(obj.body, {
+      headers: {
+        "content-type": f.content_type,
+        "content-disposition": `${url.searchParams.get("dl") ? "attachment" : "inline"}; filename="${name}"`,
+        "cache-control": "private, max-age=300",
+        "x-content-type-options": "nosniff",
+        // sandbox breaks the browser PDF viewer, so apply it to images only
+        ...(f.content_type.startsWith("image/") ? { "content-security-policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" } : {}),
+      },
+    });
+  }
+
+  // ---------- shop settings (contact shown on privacy notice) ----------
+  if (seg[1] === "settings") {
+    if (method === "PUT") {
+      const b = await body(req);
+      const keys = ["shop_phone", "shop_email", "shop_address"];
+      await db.batch(keys.filter((k) => k in b).map((k) =>
+        db.prepare("INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(k, str(b[k], 300) || "")));
+    }
+    const { results } = await db.prepare("SELECT key, value FROM settings").all();
+    return json(Object.fromEntries(results.map((r) => [r.key, r.value])));
+  }
+
+  // ---------- services (catalog) ----------
+  if (seg[1] === "services") {
+    if (!id && method === "GET") {
+      const { results } = await db.prepare(
+        `SELECT s.*, (SELECT COUNT(*) FROM service_requests r WHERE r.service_id=s.id AND r.status!='draft') nreq
+         FROM services s ORDER BY s.sort, s.id`).all();
+      return json(results.map((s) => ({ ...s, docs: parseJSON(s.docs, []), fields: parseJSON(s.fields, []) })));
+    }
+    if (method === "POST" || (id && method === "PUT")) {
+      const b = await body(req);
+      if (!str(b.name_en)) return bad("English name is required");
+      const vals = [str(b.name_en, 150), str(b.name_gu, 150), str(b.desc_en, 1000), str(b.desc_gu, 1000), int(b.fee),
+        JSON.stringify(parseLines(b.docs)), JSON.stringify(parseLines(b.fields)),
+        bool(b.needs_photo), bool(b.needs_signature), b.active === undefined ? 1 : bool(b.active), int(b.sort) ?? 0];
+      const row = id
+        ? await db.prepare(`UPDATE services SET name_en=?, name_gu=?, desc_en=?, desc_gu=?, fee=?, docs=?, fields=?,
+                            needs_photo=?, needs_signature=?, active=?, sort=? WHERE id=? RETURNING *`).bind(...vals, id).first()
+        : await db.prepare(`INSERT INTO services (name_en, name_gu, desc_en, desc_gu, fee, docs, fields, needs_photo, needs_signature, active, sort)
+                            VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING *`).bind(...vals).first();
+      return row ? json(row, id ? 200 : 201) : bad("Not found", 404);
+    }
+    if (id && method === "DELETE") {
+      const used = await db.prepare("SELECT (SELECT COUNT(*) FROM service_requests WHERE service_id=?1) + (SELECT is_custom FROM services WHERE id=?1) n").bind(id).first();
+      if (used.n) {
+        await db.prepare("UPDATE services SET active=0 WHERE id=?").bind(id).run();
+        return json({ ok: true, deactivated: true });
+      }
+      await db.prepare("DELETE FROM services WHERE id=?").bind(id).run();
+      return json({ ok: true });
+    }
+  }
+
+  return bad("Not found", 404);
+}
+
+// Daily cleanup: abandoned drafts (>1 day) and documents of closed requests older than RETENTION_DAYS
+export async function scheduledCleanup(env) {
+  const days = Number(env.RETENTION_DAYS || 90);
+  const db = env.DB;
+  const drafts = (await db.prepare("SELECT id FROM service_requests WHERE status='draft' AND created_at < datetime('now','-1 day') LIMIT 200").all()).results;
+  for (const r of drafts) {
+    await purgeRequestFiles(env, r.id);
+    await db.batch([
+      db.prepare("DELETE FROM request_events WHERE request_id=?").bind(r.id),
+      db.prepare("DELETE FROM service_requests WHERE id=?").bind(r.id),
+    ]);
+  }
+  const old = (await db.prepare(
+    `SELECT id FROM service_requests WHERE status IN (${CLOSED.map(() => "?").join(",")}) AND docs_purged_at IS NULL
+     AND closed_at < datetime('now', ?) LIMIT 200`).bind(...CLOSED, `-${days} days`).all()).results;
+  for (const r of old) {
+    const n = await purgeRequestFiles(env, r.id);
+    await db.prepare("INSERT INTO request_events (request_id, note) VALUES (?, ?)").bind(r.id, `Auto-deleted ${n} documents after ${days} days`).run();
+  }
+  return { drafts: drafts.length, purged: old.length };
+}
