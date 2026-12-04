@@ -41,7 +41,7 @@ export async function handlePublic(req, env, url, seg) {
 
   // POST /api/public/requests  -> creates a draft, returns code + upload token
   if (seg[2] === "requests" && !seg[3] && method === "POST") {
-    if (await rateLimited(env.SUBMIT_LIMITER, "submit:" + clientIP(req))) return bad("Too many requests. Try again in a minute.", 429);
+    if (await rateLimited(env.SUBMIT_LIMITER, "submit:" + clientIP(req, env))) return bad("Too many requests. Try again in a minute.", 429);
     const b = await body(req);
     if (b.website) return bad("Invalid", 400); // honeypot field, humans never fill it
     const svc = await db.prepare("SELECT * FROM services WHERE id=? AND active=1").bind(Number(b.service_id) || 0).first();
@@ -143,7 +143,7 @@ export async function handlePublic(req, env, url, seg) {
 
   // GET /api/public/status?code=..&phone=..
   if (seg[2] === "status" && method === "GET") {
-    if (await rateLimited(env.STATUS_LIMITER, "status:" + clientIP(req))) return bad("Too many attempts. Try again in a minute.", 429);
+    if (await rateLimited(env.STATUS_LIMITER, "status:" + clientIP(req, env))) return bad("Too many attempts. Try again in a minute.", 429);
     const code = String(url.searchParams.get("code") || "").trim().toUpperCase();
     const phone = normPhone(url.searchParams.get("phone"));
     const r = await db.prepare(

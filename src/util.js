@@ -52,7 +52,13 @@ export function newCode() {
   return "RC-" + Array.from(b, (x) => ALPHABET[x % ALPHABET.length]).join("");
 }
 
-export const clientIP = (req) => req.headers.get("cf-connecting-ip") || "local";
+// Real visitor IP. Behind our own nginx proxy (custom domain), every request comes from the proxy's IP,
+// so trust X-Real-IP only when the proxy proves itself with the shared PROXY_KEY secret.
+export function clientIP(req, env) {
+  const key = req.headers.get("x-proxy-key");
+  if (env?.PROXY_KEY && key && safeEqual(key, env.PROXY_KEY)) return req.headers.get("x-real-ip") || "proxy";
+  return req.headers.get("cf-connecting-ip") || "local";
+}
 
 export async function rateLimited(limiter, key) {
   if (!limiter) return false;

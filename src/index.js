@@ -24,7 +24,7 @@ export default {
     if (seg[1] === "public") return handlePublic(req, env, url, seg);
 
     if (path === "/api/login" && req.method === "POST") {
-      if (await rateLimited(env.STATUS_LIMITER, "login:" + clientIP(req))) return bad("Too many attempts. Wait a minute.", 429);
+      if (await rateLimited(env.STATUS_LIMITER, "login:" + clientIP(req, env))) return bad("Too many attempts. Wait a minute.", 429);
       const { password } = await body(req);
       if (!password || !safeEqual(String(password), env.ADMIN_PASSWORD)) return bad("Wrong password", 401);
       const exp = Date.now() + SESSION_DAYS * 864e5;
