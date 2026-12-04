@@ -152,6 +152,8 @@
 
   .btn.wa { background: #16a34a; color: #fff; }
   footer.site { border-top: 1px solid var(--line); margin-top: 36px; background: var(--surface); }
+  .staffbar { background: var(--warn-soft); color: var(--ink); font-size: 13.5px; }
+  .staffbar .container { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-height: 0; padding-top: 7px; padding-bottom: 7px; }
   footer.site .container { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; padding: 22px 16px 30px; font-size: 13.5px; color: var(--muted); }
   footer.site a { color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
   footer.site svg { width: 16px; height: 16px; }
@@ -167,6 +169,7 @@
     </nav>
     <div id="langSlot"></div>
   </div>
+  <div id="staffBar" class="staffbar" hidden></div>
 </header>
 <main id="main"><div class="empty">…</div></main>
 <footer class="site"><div class="container">
@@ -184,6 +187,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const MAX_EXTRAS = 6;
 let SERVICES = [], RETENTION = 90, CONTACT = {}, searchQ = "";
 let state = null; // current application
+let STAFF = null; // logged-in shop staff filling the form for a customer
 
 async function api(path, opts = {}) {
   const res = await fetch("/api/public/" + path, opts);
@@ -489,6 +493,9 @@ function stepReview(s) {
       ${files.map(([k, f]) => `<div class="f"><div class="th">${f.url ? `<img src="${f.url}" alt="">` : icon("file")}</div>${esc(k)}</div>`).join("")}
       ${state.sig ? `<div class="f"><div class="th"><img src="${state.sig}" alt=""></div>${t("signature")}</div>` : ""}
     </div></div>` : ""}
+    ${STAFF ? `<div class="group"><label>${t("amountReceived")}</label>
+      <input name="amount" type="number" min="0" inputmode="numeric" value="${esc(v.amount ?? (s.fee ?? ""))}">
+      <div class="muted small">${t("amountHint")}</div></div>` : ""}
     <div class="consent">
       <label class="check"><input type="checkbox" name="consent" ${v.consent ? "checked" : ""}> <span>${esc(t("consentText", { days: RETENTION }))}
         <a href="#" onclick="showPrivacy();return false">${t("readPrivacy")}</a></span></label>
@@ -503,6 +510,7 @@ async function submitApplication(s) {
   const payload = {
     service_id: s.id, name: v.name, phone: v.phone, email: v.email, address: v.address, details: v.details,
     extra: s.fields.map((_, i) => v["extra_" + i] || ""), consent: true, lang: LANG, website: v.website,
+    ...(STAFF ? { amount: v.amount } : {}),
   };
   const key = JSON.stringify(payload);
   try {
@@ -554,7 +562,7 @@ function renderDone(code) {
       <a class="btn" href="#/slip/${esc(code)}">${icon("printer", "sm")} ${t("printSlip")}</a>
       <a class="btn wa" id="waShare" target="_blank" rel="noopener">${icon("whatsapp", "sm")} ${t("shareWhatsApp")}</a>
     </div>
-    <p style="margin-top:18px"><a href="#/">${t("newRequest")} →</a></p></div></div>`;
+    <p style="margin-top:18px"><a href="#/">${t("newRequest")} →</a>${STAFF ? ` · <a href="/admin/">${t("backToAdmin")} →</a>` : ""}</p></div></div>`;
   $("#cp").onclick = () => navigator.clipboard?.writeText(code).then(() => ($("#cp").textContent = "✓ " + t("copied")));
   let phone = ""; try { phone = localStorage.getItem("lastPhone") || ""; } catch {}
   api(`status?code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`)
@@ -665,8 +673,20 @@ function showPrivacy() {
 }
 
 // ---------- boot ----------
+function drawStaffBar() {
+  const bar = $("#staffBar");
+  bar.hidden = !STAFF;
+  if (STAFF) bar.innerHTML = `<div class="container"><b>${icon("lock", "sm")} ${esc(t("staffMode"))}</b>
+    <span class="grow">${esc(t("staffModeText", { name: STAFF.name }))}</span><a class="btn ghost sm" href="/admin/">${esc(t("backToAdmin"))}</a></div>`;
+}
 $("#langSlot").innerHTML = langSwitchHTML();
-bindLangSwitch(() => { if (state && $("#af")) saveValues(); route(); });
+bindLangSwitch(() => { if (state && $("#af")) saveValues(); drawStaffBar(); route(); });
+// Shop staff logged in to admin: the request is recorded as filled by them
+fetch("/api/me", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((me) => {
+  if (!me) return;
+  STAFF = me; drawStaffBar();
+  if (state && $("#af")) { saveValues(); route(); }
+}).catch(() => {});
 api("services").then((r) => {
   SERVICES = r.services; RETENTION = r.retention_days; CONTACT = r.contact || {};
   $("#footContact").innerHTML = [

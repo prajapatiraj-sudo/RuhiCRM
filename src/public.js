@@ -1,5 +1,6 @@
 // Customer-facing API: no login. Abuse is limited by rate limits, upload tokens and size/type checks.
-import { json, bad, hmac, safeEqual, str, body, parseJSON, normPhone, newCode, clientIP, rateLimited, putFile, deleteFiles } from "./util.js";
+import { currentUser } from "./auth.js";
+import { json, bad, int, hmac, safeEqual, str, body, parseJSON, normPhone, newCode, clientIP, rateLimited, putFile, deleteFiles } from "./util.js";
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_FILES_PER_REQUEST = 12;
@@ -11,6 +12,9 @@ const serviceOut = (s) => ({
   docs: parseJSON(s.docs, []), fields: parseJSON(s.fields, []),
   needs_photo: !!s.needs_photo, needs_signature: !!s.needs_signature, is_custom: !!s.is_custom,
 });
+
+// Money received, in whole rupees; empty = not recorded
+export const amount = (v) => { const n = int(v); return n == null || n < 0 ? null : Math.min(n, 10000000); };
 
 async function uploadToken(env, code) {
   const exp = Date.now() + UPLOAD_TOKEN_MINUTES * 60000;
@@ -41,7 +45,9 @@ export async function handlePublic(req, env, url, seg) {
 
   // POST /api/public/requests  -> creates a draft, returns code + upload token
   if (seg[2] === "requests" && !seg[3] && method === "POST") {
-    if (await rateLimited(env.SUBMIT_LIMITER, "submit:" + clientIP(req, env))) return bad("Too many requests. Try again in a minute.", 429);
+    // Shop staff filling the form for a customer are logged in: no rate limit, and the request is linked to them
+    const staff = await currentUser(req, env);
+    if (!staff && (await rateLimited(env.SUBMIT_LIMITER, "submit:" + clientIP(req, env)))) return bad("Too many requests. Try again in a minute.", 429);
     const b = await body(req);
     if (b.website) return bad("Invalid", 400); // honeypot field, humans never fill it
     const svc = await db.prepare("SELECT * FROM services WHERE id=? AND active=1").bind(Number(b.service_id) || 0).first();
@@ -62,10 +68,11 @@ export async function handlePublic(req, env, url, seg) {
 
     const code = newCode();
     const row = await db
-      .prepare(`INSERT INTO service_requests (code, service_id, name, phone, email, address, details, extra, lang, consent_at)
-                VALUES (?,?,?,?,?,?,?,?,?,datetime('now')) RETURNING id, code`)
+      .prepare(`INSERT INTO service_requests (code, service_id, name, phone, email, address, details, extra, lang, consent_at, created_by, amount, paid_by)
+                VALUES (?,?,?,?,?,?,?,?,?,datetime('now'),?,?,?) RETURNING id, code`)
       .bind(code, svc.id, name, phone, str(b.email, 200), str(b.address, 500), str(b.details, 2000),
-            JSON.stringify(extra), b.lang === "gu" ? "gu" : "en")
+            JSON.stringify(extra), b.lang === "gu" ? "gu" : "en",
+            staff ? staff.id : null, staff ? amount(b.amount) : null, staff && amount(b.amount) != null ? staff.id : null)
       .first();
     return json({ code: row.code, token: await uploadToken(env, row.code) }, 201);
   }
@@ -135,8 +142,9 @@ export async function handlePublic(req, env, url, seg) {
         .bind(r.name, r.phone, r.email, r.address).first();
     }
     await db.batch([
-      db.prepare("UPDATE service_requests SET status='submitted', customer_id=?, updated_at=datetime('now') WHERE id=?").bind(cust.id, r.id),
-      db.prepare("INSERT INTO request_events (request_id, status, note, is_public) VALUES (?, 'submitted', 'Request received', 1)").bind(r.id),
+      db.prepare(`UPDATE service_requests SET status='submitted', customer_id=?, updated_at=datetime('now'),
+                  paid_at=CASE WHEN amount IS NOT NULL THEN datetime('now') END WHERE id=?`).bind(cust.id, r.id),
+      db.prepare("INSERT INTO request_events (request_id, status, note, is_public, user_id) VALUES (?, 'submitted', 'Request received', 1, ?)").bind(r.id, r.created_by),
     ]);
     return json({ ok: true, code });
   }

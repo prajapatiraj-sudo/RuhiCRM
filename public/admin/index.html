@@ -70,6 +70,10 @@
   .act:last-child { border-bottom:0; }
   .act .dot { width:8px; height:8px; border-radius:50%; background:var(--brand); margin-top:7px; flex:none; }
   .linkbox { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .whoami { display:flex; gap:8px; align-items:center; padding:6px 0; border-top:1px solid var(--line); }
+  .whoami b { display:block; color:var(--ink); }
+  .money { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .income { border-top:3px solid var(--ok); }
   .linkbox code { background:var(--surface-2); padding:8px 10px; border-radius:8px; font-size:13px; word-break:break-all; flex:1; min-width:200px; }
 </style>
 </head>
@@ -77,8 +81,10 @@
 <div id="login" class="card" hidden>
   <div class="row" style="margin-bottom:8px"><span class="brand grow"><span class="logo">RC</span><span><span data-i18n="shop"></span><small>Admin</small></span></span><span class="ls"></span></div>
   <form id="loginForm">
+    <label data-i18n="username"></label>
+    <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
     <label data-i18n="password"></label>
-    <input type="password" name="password" autocomplete="current-password" required autofocus>
+    <input type="password" name="password" autocomplete="current-password" required>
     <div class="err" id="loginErr"></div>
     <button class="btn block" style="margin-top:8px" data-i18n="login"></button>
   </form>
@@ -90,6 +96,7 @@
       <a class="brand" href="/admin/"><span class="logo">RC</span><span><span data-i18n="shop"></span><small>Admin</small></span></a>
       <nav class="navlist"></nav>
       <div class="foot">
+        <div class="whoami small"></div>
         <span class="ls"></span>
         <a href="/" target="_blank" class="muted"><span data-i18n="customerPortal"></span></a>
         <button class="btn ghost sm" onclick="logout()"><span data-i18n="logout"></span></button>
@@ -117,7 +124,9 @@ const REQ = ["submitted", "in_review", "docs_needed", "in_progress", "completed"
 const SOURCES = ["Walk-in", "Phone", "WhatsApp", "Website", "Instagram", "Facebook", "Google", "Reference", "Other"];
 const today = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 let view = "dash", enqFilter = "", reqFilter = "open", reqService = "", q = { enq: "", cust: "", req: "" };
-let SETTINGS = {}, STATS = null;
+let SETTINGS = {}, STATS = null, ME = null;
+const isAdmin = () => ME?.role === "admin";
+const rupees = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 const STAGE_COLORS = { submitted: "var(--brand)", in_review: "var(--violet)", docs_needed: "var(--warn)", in_progress: "var(--violet)", completed: "var(--ok)", rejected: "var(--danger)", cancelled: "var(--muted)" };
 const PORTAL = location.origin + "/";
 
@@ -148,17 +157,26 @@ async function api(path, opts = {}) {
 document.querySelectorAll(".ls").forEach((el) => (el.innerHTML = langSwitchHTML()));
 bindLangSwitch(() => { if (!$("#app").hidden) render(); if (dlg.open && reopen) reopen(); });
 
-function showLogin() { $("#app").hidden = true; $("#login").hidden = false; }
-function showApp() { $("#login").hidden = true; $("#app").hidden = false; api("settings").then((x) => (SETTINGS = x)).catch(() => {}); render(); }
+function showLogin() { ME = null; $("#app").hidden = true; $("#login").hidden = false; }
+function showApp(me) {
+  ME = me; if (!VIEWS.some((x) => x[0] === view)) view = "dash";
+  $("#login").hidden = true; $("#app").hidden = false;
+  document.querySelectorAll(".whoami").forEach((el) => (el.innerHTML = `<div class="avatar" style="width:32px;height:32px;font-size:12px">${initials(me.name)}</div>
+    <div><b>${esc(me.name)}</b><span class="muted">${esc(me.username)} · ${t(me.role === "admin" ? "roleAdmin" : "roleStaff")}</span></div>`));
+  api("settings").then((x) => (SETTINGS = x)).catch(() => {}); render();
+}
 $("#loginForm").onsubmit = async (e) => {
   e.preventDefault(); $("#loginErr").textContent = "";
-  try { await api("login", { method: "POST", body: { password: e.target.password.value } }); e.target.reset(); showApp(); }
-  catch (err) { $("#loginErr").textContent = err.message === "Wrong password" ? t("wrongPassword") : err.message; }
+  try { const me = await api("login", { method: "POST", body: { username: e.target.username.value, password: e.target.password.value } }); e.target.reset(); showApp(me); }
+  catch (err) { $("#loginErr").textContent = err.message === "Wrong username or password" ? t("wrongPassword") : err.message; }
 };
 async function logout() { await api("logout", { method: "POST" }).catch(() => {}); showLogin(); }
 
-const VIEWS = [["dash", "grid", "dashboard"], ["req", "inbox", "requests"], ["enq", "chat", "enquiries"], ["cust", "users", "customers"], ["svc", "file", "services"], ["set", "gear", "settings"]];
+const ALL_VIEWS = [["dash", "grid", "dashboard"], ["req", "inbox", "requests"], ["enq", "chat", "enquiries"], ["cust", "users", "customers"],
+  ["svc", "file", "services", 1], ["team", "lock", "team", 1], ["set", "gear", "settings", 1]]; // 4th item: admin only
+let VIEWS = ALL_VIEWS;
 function drawNav() {
+  VIEWS = ALL_VIEWS.filter((x) => !x[3] || isAdmin());
   document.querySelectorAll(".navlist").forEach((nav) => {
     nav.innerHTML = VIEWS.map(([v, ic, k]) => `<button data-view="${v}" class="${view === v ? "active" : ""}">${icon(ic)}<span>${esc(t(k))}</span></button>`).join("");
     nav.querySelectorAll("button").forEach((b) => (b.onclick = () => { view = b.dataset.view; render(); window.scrollTo(0, 0); }));
@@ -166,7 +184,11 @@ function drawNav() {
   $("#mLogout").innerHTML = icon("logout");
   const cur = VIEWS.find((x) => x[0] === view);
   $("#pageTitle").textContent = t(cur[2]);
-  $("#pageActions").innerHTML = view === "dash" || view === "enq" ? `<button class="btn sm" onclick="openEnquiry()">${icon("plus", "sm")} ${esc(t("addEnquiry").replace("+ ", ""))}</button>`
+  const newReq = `<a class="btn sm" href="/">${icon("plus", "sm")} ${esc(t("newRequestShop"))}</a>`;
+  $("#pageActions").innerHTML = view === "dash" ? newReq + ` <button class="btn soft sm" onclick="openEnquiry()">${icon("plus", "sm")} ${esc(t("addEnquiry").replace("+ ", ""))}</button>`
+    : view === "req" ? newReq
+    : view === "team" ? `<button class="btn sm" onclick="openUser()">${icon("plus", "sm")} ${esc(t("addUser"))}</button>`
+    : view === "enq" ? `<button class="btn sm" onclick="openEnquiry()">${icon("plus", "sm")} ${esc(t("addEnquiry").replace("+ ", ""))}</button>`
     : view === "cust" ? `<button class="btn sm" onclick="openCustomer()">${icon("plus", "sm")} ${esc(t("addCustomer").replace("+ ", ""))}</button>`
     : view === "svc" ? `<button class="btn sm" onclick="openService()">${icon("plus", "sm")} ${esc(t("addService").replace("+ ", ""))}</button>` : "";
 }
@@ -202,7 +224,7 @@ async function render() {
       const openReq = REQ.filter((x) => !["completed", "rejected", "cancelled"].includes(x)).reduce((a, x) => a + (cnt[x] || 0), 0);
       const p = st.period || {};
       const statBox = (ic, n, label, style = "") => `<div class="stat"><div class="ic" style="${style}">${icon(ic)}</div><div><b>${n ?? 0}</b><span>${label}</span></div></div>`;
-      m.innerHTML = `<div class="stats">
+      m.innerHTML = (st.income ? incomeHTML(st.income) : "") + `<div class="stats">
         ${statBox("inbox", openReq, t("openRequests"))}
         ${statBox("plus", p.today, t("todayNew"), "background:var(--violet-soft);color:var(--violet)")}
         ${statBox("checkCircle", p.completed_month, t("completedMonth"), "background:var(--ok-soft);color:var(--ok)")}
@@ -248,14 +270,15 @@ async function render() {
           <select style="width:auto;min-width:180px" onchange="reqService=this.value;render()"><option value="">${t("allServicesFilter")}</option>
             ${svcs.map((x) => `<option value="${x.id}" ${String(reqService) === String(x.id) ? "selected" : ""}>${esc(svcName(x))}</option>`).join("")}</select></div>
         <div class="card">${list.length ? `<div class="tblwrap"><table class="tbl"><thead><tr>
-          <th>${t("colCustomer")}</th><th>${t("colService")}</th><th>${t("colStatus")}</th><th class="hide-sm">${t("colId")}</th><th class="hide-sm">${t("colDate")}</th><th class="hide-sm">${t("colUpdated")}</th><th></th></tr></thead><tbody>
+          <th>${t("colCustomer")}</th><th>${t("colService")}</th><th>${t("colStatus")}</th><th class="hide-sm">${t("colId")}</th><th class="hide-sm">${t("colDate")}</th><th class="hide-sm">${t("colUpdated")}</th><th class="num">${t("colAmount")}</th><th></th></tr></thead><tbody>
           ${list.map((r) => `<tr onclick="showRequest(${r.id})">
             <td><b>${esc(r.name)}</b><div class="muted small">${esc(r.phone)}</div></td>
             <td>${esc(svcName(r))}${r.custom_title ? `<div class="muted small">${esc(r.custom_title)}</div>` : ""}</td>
             <td>${badge(r.status, "st_")}</td>
             <td class="hide-sm mono">${esc(r.code)}</td>
             <td class="hide-sm small">${fmtDateTime(r.created_at)}</td>
-            <td class="hide-sm small">${fmtDateTime(r.updated_at)}</td>
+            <td class="hide-sm small">${fmtDateTime(r.updated_at)}<div class="muted">${esc(r.created_by_name || t("online"))}</div></td>
+            <td class="num money">${r.amount != null ? rupees(r.amount) : `<span class="muted">—</span>`}</td>
             <td>${waBtn(r)}</td></tr>`).join("")}
           </tbody></table></div>` : emptyBox("inbox")}</div>`;
     } else if (view === "enq") {
@@ -274,6 +297,14 @@ async function render() {
           <div class="avatar" style="border-radius:12px">${icon(svcIcon(s))}</div><div class="grow"><div class="t">${esc(svcName(s))} ${s.active ? "" : `<span class="badge">off</span>`}${s.is_custom ? ` <span class="badge b-new">Other</span>` : ""}</div>
           <div class="s">${s.fee != null ? "₹" + s.fee + " · " : ""}${t("documents")}: ${s.docs.length}${s.needs_photo ? " · " + t("photo") : ""}${s.needs_signature ? " · " + t("signature") : ""}</div></div>
           <span class="s">${s.nreq} ${t("requests")}</span></div>`).join("") || `<div class="empty">${t("nothing")}</div>`}</div>`;
+    } else if (view === "team") {
+      const list = await api("users");
+      m.innerHTML = `<div class="card"><p class="muted small" style="margin-top:0">${t("teamHint")}</p>
+        ${list.map((u) => `<div class="item" onclick="openUser(${u.id})"><div class="avatar">${initials(u.name)}</div>
+          <div class="grow"><div class="t">${esc(u.name)} ${u.active ? "" : `<span class="badge">${t("inactive")}</span>`}</div>
+          <div class="s">${esc(u.username)} · ${u.last_login_at ? t("lastLogin") + ": " + fmtDateTime(u.last_login_at) : t("neverLoggedIn")}</div></div>
+          <span class="s">${u.nreq} ${t("requests")}</span> <span class="badge ${u.role === "admin" ? "b-new" : ""}">${t(u.role === "admin" ? "roleAdmin" : "roleStaff")}</span></div>`).join("")
+          || emptyBox("users", t("noUsers"))}</div>`;
     } else if (view === "set") {
       const st = await api("settings");
       m.innerHTML = `<form id="setf" class="card" style="max-width:520px"><h3 style="margin:0">${t("settings")}</h3>
@@ -292,6 +323,23 @@ async function render() {
     }
     const s = $("#sq"); if (s && s.value && document.activeElement === document.body) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
   } catch (e) { if (e.message !== "login") m.innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
+}
+// Income summary (admin only): today / yesterday / 7 days / month, then day-wise, staff-wise and service-wise
+function incomeHTML(x) {
+  const box = (n, label, sub) => `<div class="stat"><div class="ic" style="background:var(--ok-soft);color:var(--ok)">₹</div><div><b class="money">${rupees(n)}</b><span>${label}${sub ? " · " + sub : ""}</span></div></div>`;
+  const svc = (r) => (LANG === "gu" && r.name_gu) || r.name_en;
+  return `<div class="card income"><div class="card-head"><h3 class="grow">${t("income")}</h3><span class="muted small">${t("incomeHint")}</span></div>
+    <div class="stats" style="margin:0">${box(x.today, t("incomeToday"), x.today_count + " " + t("entries"))}${box(x.yesterday, t("incomeYesterday"))}
+      ${box(x.week, t("income7"))}${box(x.month, t("incomeMonth"), x.month_count + " " + t("entries"))}</div>
+    <div class="two" style="margin-top:14px">
+      <div><h3 class="sub">${t("incomeByStaff")}</h3>${x.byUser.length ? `<table class="tbl"><thead><tr><th></th><th class="num">${t("today")}</th><th class="num">${t("thisMonth")}</th></tr></thead><tbody>
+        ${x.byUser.map((u) => `<tr><td>${esc(u.name || "—")}</td><td class="num money">${rupees(u.today)}</td><td class="num money"><b>${rupees(u.month)}</b></td></tr>`).join("")}</tbody></table>` : `<div class="muted small">${t("nothing")}</div>`}</div>
+      <div><h3 class="sub">${t("incomeByDay")}</h3>${x.days.length ? `<table class="tbl"><tbody>
+        ${x.days.slice(0, 10).map((d) => `<tr><td>${fmtDate(d.day)}</td><td class="num muted">${d.n} ${t("entries")}</td><td class="num money"><b>${rupees(d.total)}</b></td></tr>`).join("")}</tbody></table>` : `<div class="muted small">${t("nothing")}</div>`}</div>
+    </div>
+    ${x.byService.length ? `<h3 class="sub">${t("incomeByService")}</h3><table class="tbl"><thead><tr><th></th><th class="num">${t("today")}</th><th class="num">${t("thisMonth")}</th></tr></thead><tbody>
+      ${x.byService.map((r) => `<tr><td>${esc(svc(r))} <span class="muted small">(${r.n})</span></td><td class="num money">${rupees(r.today)}</td><td class="num money"><b>${rupees(r.month)}</b></td></tr>`).join("")}</tbody></table>` : ""}
+  </div>`;
 }
 // Clickable stage counters; on the Requests page they act as the status filter
 function stageTiles(cnt, active, withAll) {
@@ -314,7 +362,7 @@ async function showRequest(id, justSaved) {
   const extra = Object.entries(r.extra);
   openDlg(`<div class="dlg">
     <div class="row"><h2 class="grow">${esc(svcName(r))}${r.custom_title ? `<div class="muted" style="font-size:15px;font-weight:500">${esc(r.custom_title)}</div>` : ""}</h2>${badge(r.status, "st_")}</div>
-    <div class="muted small">${esc(r.code)} · ${fmtDateTime(r.created_at)} · ${r.lang === "gu" ? "ગુજરાતી" : "English"}</div>
+    <div class="muted small">${esc(r.code)} · ${fmtDateTime(r.created_at)} · ${r.lang === "gu" ? "ગુજરાતી" : "English"} · ${t("createdBy")}: ${esc(r.created_by_name || t("online"))}</div>
     ${justSaved ? `<div class="banner"><span class="grow">${t("waAfterSave")}</span><a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(r.phone, waUpdateText(r)))}">${icon("whatsapp", "sm")} ${t("waUpdate")}</a></div>` : ""}
     <dl class="kv">
       <dt>${t("name")}</dt><dd>${r.customer_id ? `<a href="#" onclick="showCustomer(${r.customer_id});return false">${esc(r.name)}</a>` : esc(r.name)}</dd>
@@ -333,7 +381,9 @@ async function showRequest(id, justSaved) {
 
     <h3 class="sub">${t("updateStatus")}</h3>
     <form id="rf">
-      <select name="status">${REQ.map((s) => `<option value="${s}" ${r.status === s ? "selected" : ""}>${t("st_" + s)}</option>`).join("")}</select>
+      <div class="grid2"><div><label>${t("status")}</label><select name="status">${REQ.map((s) => `<option value="${s}" ${r.status === s ? "selected" : ""}>${t("st_" + s)}</option>`).join("")}</select></div>
+        <div><label>${t("amountReceived")}</label><input name="amount" type="number" min="0" inputmode="numeric" value="${r.amount ?? ""}" placeholder="${r.fee != null ? r.fee : ""}">
+          <div class="muted small">${r.amount != null ? `${t("recordedBy")} ${esc(r.paid_by_name || "—")} · ${fmtDateTime(r.paid_at)}` : t("amountHint")}</div></div></div>
       <label>${t("note")}</label><textarea name="note"></textarea>
       <label class="check"><input type="checkbox" name="is_public" checked> ${t("showToCustomer")}</label>
       <label>${t("internalNotes")}</label><textarea name="internal_notes">${esc(r.internal_notes)}</textarea>
@@ -343,19 +393,19 @@ async function showRequest(id, justSaved) {
 
     <h3 class="sub">${t("timeline")}</h3>
     ${r.events.map((e) => `<div class="fu">${e.status ? `<b>${t("st_" + e.status)}</b> ` : ""}${esc(e.note || "")}
-      ${e.is_public ? "" : ` <span class="muted small">(staff)</span>`}<br><small>${fmtDateTime(e.created_at)}</small></div>`).join("")}
+      ${e.is_public ? "" : ` <span class="muted small">(${t("internal")})</span>`}<br><small>${fmtDateTime(e.created_at)}${e.user_name ? " · " + esc(e.user_name) : ""}</small></div>`).join("")}
 
     <div class="actions">
       <a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(r.phone, waUpdateText(r)))}">${icon("whatsapp", "sm")} ${t("waUpdate")}</a>
       <a class="btn soft sm" target="_blank" href="/#/slip/${esc(r.code)}/${esc(r.phone)}">${icon("printer", "sm")} ${t("printSlip")}</a>
-      ${r.files.length ? `<button class="btn danger sm" onclick="purgeDocs(${id})">${t("deleteDocs")}</button>` : ""}
-      <button class="btn ghost sm" onclick="delRequest(${id})">${t("delete")}</button>
+      ${isAdmin() && r.files.length ? `<button class="btn danger sm" onclick="purgeDocs(${id})">${t("deleteDocs")}</button>` : ""}
+      ${isAdmin() ? `<button class="btn ghost sm" onclick="delRequest(${id})">${t("delete")}</button>` : ""}
       <button class="btn ghost sm" onclick="closeDlg()">${t("close")}</button></div></div>`, () => showRequest(id));
   $("#rf").onsubmit = async (ev) => {
     ev.preventDefault();
     const f = ev.target;
     try {
-      await api("requests/" + id, { method: "PUT", body: { status: f.status.value, note: f.note.value, is_public: f.is_public.checked, internal_notes: f.internal_notes.value } });
+      await api("requests/" + id, { method: "PUT", body: { status: f.status.value, note: f.note.value, is_public: f.is_public.checked, internal_notes: f.internal_notes.value, amount: f.amount.value } });
       STATS = null; showRequest(id, true); render();
     } catch (err) { $("#ferr").textContent = err.message; }
   };
@@ -430,7 +480,7 @@ async function showEnquiry(id) {
       <div><label>${t("nextFollowup")}</label><input type="date" name="followup_date" value="${e.followup_date || ""}"></div></div>
       <div class="err" id="ferr"></div><div class="actions"><button class="btn">${t("addNote")}</button></div></form>
     ${e.followups.map((f) => `<div class="fu">${esc(f.note).replace(/\n/g, "<br>")}<br><small>${fmtDateTime(f.created_at)}</small></div>`).join("")}
-    <div class="actions"><button class="btn danger sm" onclick="delEnquiry(${id})">${t("delete")}</button><button class="btn ghost sm" onclick="openEnquiry(${id})">${t("edit")}</button><button class="btn ghost sm" onclick="closeDlg()">${t("close")}</button></div></div>`, () => showEnquiry(id));
+    <div class="actions">${isAdmin() ? `<button class="btn danger sm" onclick="delEnquiry(${id})">${t("delete")}</button>` : ""}<button class="btn ghost sm" onclick="openEnquiry(${id})">${t("edit")}</button><button class="btn ghost sm" onclick="closeDlg()">${t("close")}</button></div></div>`, () => showEnquiry(id));
   $("#ff").onsubmit = async (ev) => {
     ev.preventDefault();
     try { await api(`enquiries/${id}/followups`, { method: "POST", body: Object.fromEntries(new FormData(ev.target)) }); showEnquiry(id); render(); }
@@ -467,10 +517,42 @@ async function showCustomer(id) {
     <div class="row" style="margin-top:14px"><h3 class="grow sub" style="margin:0">${t("enquiries")} (${c.enquiries.length})</h3>
       <button class="btn sm" id="addE">${t("addEnquiry")}</button></div>
     ${c.enquiries.map((e) => enqItem({ ...e, customer_name: c.name, customer_phone: c.phone })).join("") || `<div class="muted small">${t("nothing")}</div>`}
-    <div class="actions"><button class="btn danger sm" onclick="delCustomer(${id})">${t("delete")}</button><button class="btn ghost sm" onclick="openCustomer(${id})">${t("edit")}</button><button class="btn ghost sm" onclick="closeDlg()">${t("close")}</button></div></div>`, () => showCustomer(id));
+    <div class="actions">${isAdmin() ? `<button class="btn danger sm" onclick="delCustomer(${id})">${t("delete")}</button>` : ""}<button class="btn ghost sm" onclick="openCustomer(${id})">${t("edit")}</button><button class="btn ghost sm" onclick="closeDlg()">${t("close")}</button></div></div>`, () => showCustomer(id));
   $("#addE").onclick = () => openEnquiry(null, c);
 }
 async function delCustomer(id) { if (!confirm(t("confirmDeleteCustomer"))) return; await api("customers/" + id, { method: "DELETE" }); closeDlg(); render(); }
+
+// ---------- team (admin only) ----------
+async function openUser(id) {
+  const u = id ? (await api("users")).find((x) => x.id === id) : { role: "staff", active: 1 };
+  const self = id && id === ME.id;
+  openDlg(`<form id="uf"><h2>${id ? t("edit") : t("addUser")}</h2>
+    <div class="grid2"><div><label>${t("name")} *</label><input name="name" required value="${esc(u.name)}"></div>
+      <div><label>${t("username")} *</label><input name="username" required autocapitalize="none" spellcheck="false" pattern="[a-zA-Z0-9._\-]{3,30}" value="${esc(u.username)}"></div>
+      <div><label>${id ? t("newPassword") : t("password") + " *"}</label><input name="password" type="password" autocomplete="new-password" minlength="6" ${id ? "" : "required"}>
+        ${id ? `<div class="muted small">${t("newPasswordHint")}</div>` : ""}</div>
+      <div><label>${t("role")}</label><select name="role" ${self ? "disabled" : ""}>
+        <option value="staff" ${u.role === "staff" ? "selected" : ""}>${t("roleStaff")}</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>${t("roleAdmin")}</option></select></div></div>
+    <p class="muted small">${t("roleHint")}</p>
+    ${id ? `<label class="check"><input type="checkbox" name="active" ${u.active ? "checked" : ""} ${self ? "disabled" : ""}> ${t("activeUser")}</label>` : ""}
+    <div class="err" id="ferr"></div>
+    <div class="actions">${id && !self ? `<button type="button" class="btn danger sm" onclick="delUser(${id})">${t("delete")}</button>` : ""}
+      <button type="button" class="btn ghost" onclick="closeDlg()">${t("cancel")}</button><button class="btn">${t("save")}</button></div></form>`, () => openUser(id));
+  $("#uf").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    const b = { name: f.elements["name"].value, username: f.username.value, password: f.password.value,
+      role: self ? "admin" : f.role.value, active: id ? (self ? true : f.active.checked) : true };
+    try { await api(id ? "users/" + id : "users", { method: id ? "PUT" : "POST", body: b }); closeDlg(); render(); }
+    catch (err) { $("#ferr").textContent = err.message; }
+  };
+}
+async function delUser(id) {
+  if (!confirm(t("confirmDelete"))) return;
+  const r = await api("users/" + id, { method: "DELETE" });
+  if (r.deactivated) alert(t("userDeactivated"));
+  closeDlg(); render();
+}
 
 api("me").then(showApp).catch(() => {});
 </script>

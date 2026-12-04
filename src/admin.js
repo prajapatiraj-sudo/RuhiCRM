@@ -1,10 +1,14 @@
 // Admin API (login required): CRM customers/enquiries, service requests, services, files
 import { json, bad, str, int, bool, body, parseJSON, normPhone, getFile, deleteFiles } from "./util.js";
+import { hashPassword, OWNER } from "./auth.js";
+import { amount } from "./public.js";
 
 const ENQ_STATUSES = ["new", "followup", "converted", "lost"];
 export const REQ_STATUSES = ["submitted", "in_review", "docs_needed", "in_progress", "completed", "rejected", "cancelled"];
 const CLOSED = ["completed", "rejected", "cancelled"];
 const IST_TODAY = "date('now','+330 minutes')";
+// Name of the user in a created_by / paid_by / user_id column (0 = built-in owner login)
+const USER_NAME = (col) => `CASE WHEN ${col}=0 THEN '${OWNER.name}' ELSE (SELECT name FROM users WHERE id=${col}) END`;
 
 // For "Other / Any service" requests, show what the customer typed as the title
 function withCustomTitle(r) {
@@ -15,6 +19,31 @@ function withCustomTitle(r) {
   }
   if (typeof out.extra === "string") delete out.extra;
   return out;
+}
+
+// Income from amounts recorded on requests, by IST date of recording (admin only)
+async function incomeStats(db) {
+  const D = "date(r.paid_at, '+330 minutes')";
+  const MONTH = "strftime('%Y-%m', r.paid_at, '+330 minutes') = strftime('%Y-%m', 'now', '+330 minutes')";
+  const base = "FROM service_requests r WHERE r.paid_at IS NOT NULL AND r.amount IS NOT NULL AND r.status!='draft'";
+  const [sum, days, people, svcs] = await db.batch([
+    db.prepare(`SELECT
+        COALESCE(SUM(CASE WHEN ${D} = ${IST_TODAY} THEN r.amount END), 0) today,
+        COUNT(CASE WHEN ${D} = ${IST_TODAY} THEN 1 END) today_count,
+        COALESCE(SUM(CASE WHEN ${D} = date(${IST_TODAY}, '-1 day') THEN r.amount END), 0) yesterday,
+        COALESCE(SUM(CASE WHEN ${D} >= date(${IST_TODAY}, '-6 days') THEN r.amount END), 0) week,
+        COALESCE(SUM(CASE WHEN ${MONTH} THEN r.amount END), 0) month,
+        COUNT(CASE WHEN ${MONTH} THEN 1 END) month_count
+      ${base}`),
+    db.prepare(`SELECT ${D} day, SUM(r.amount) total, COUNT(*) n ${base} AND ${D} >= date(${IST_TODAY}, '-29 days') GROUP BY day ORDER BY day DESC`),
+    db.prepare(`SELECT r.paid_by id, ${USER_NAME("r.paid_by")} name,
+        COALESCE(SUM(CASE WHEN ${D} = ${IST_TODAY} THEN r.amount END), 0) today, SUM(r.amount) month, COUNT(*) n
+      ${base} AND ${MONTH} GROUP BY r.paid_by ORDER BY month DESC`),
+    db.prepare(`SELECT s.name_en, s.name_gu, COALESCE(SUM(CASE WHEN ${D} = ${IST_TODAY} THEN r.amount END), 0) today, SUM(r.amount) month, COUNT(*) n
+      ${base.replace("FROM service_requests r", "FROM service_requests r JOIN services s ON s.id=r.service_id")} AND ${MONTH}
+      GROUP BY s.id ORDER BY month DESC`),
+  ]);
+  return { ...sum.results[0], days: days.results, byUser: people.results, byService: svcs.results };
 }
 
 export async function purgeRequestFiles(env, requestId) {
@@ -36,10 +65,66 @@ function parseLines(text) {
   });
 }
 
-export async function handleAdmin(req, env, url, seg) {
+export async function handleAdmin(req, env, url, seg, user) {
   const db = env.DB;
   const method = req.method;
   const id = seg[2] ? Number(seg[2]) : null;
+  const isAdmin = user.role === "admin";
+
+  // Staff can work on requests, enquiries and customers. Deleting, the service catalog, shop settings,
+  // users and income figures are admin-only.
+  const adminOnly = method === "DELETE" || seg[1] === "users" || seg[3] === "purge-files"
+    || (seg[1] === "services" && method !== "GET") || (seg[1] === "settings" && method !== "GET");
+  if (adminOnly && !isAdmin) return bad("Only admin can do this", 403);
+
+  // ---------- users (admin only) ----------
+  if (seg[1] === "users") {
+    if (!id && method === "GET") {
+      const { results } = await db.prepare(
+        `SELECT u.id, u.username, u.name, u.role, u.active, u.last_login_at, u.created_at,
+                (SELECT COUNT(*) FROM service_requests r WHERE r.created_by=u.id AND r.status!='draft') nreq
+         FROM users u ORDER BY u.active DESC, u.name`).all();
+      return json(results);
+    }
+    if (method === "POST" || (id && method === "PUT")) {
+      const b = await body(req);
+      const name = str(b.name, 100);
+      const username = String(b.username || "").trim().toLowerCase();
+      const role = b.role === "admin" ? "admin" : "staff";
+      const password = b.password ? String(b.password) : "";
+      if (!name) return bad("Name is required");
+      if (!/^[a-z0-9._-]{3,30}$/.test(username)) return bad("Username: 3-30 letters/numbers, no spaces");
+      if (username === OWNER.username) return bad(`"${OWNER.username}" is reserved for the owner login`);
+      if ((!id || password) && password.length < 6) return bad("Password must be at least 6 characters");
+      if (id && id === user.id && (role !== "admin" || !bool(b.active))) return bad("You cannot remove your own admin access");
+      const dup = await db.prepare("SELECT id FROM users WHERE username=? AND id!=?").bind(username, id || 0).first();
+      if (dup) return bad("Username already taken");
+      const hash = password ? await hashPassword(password) : null;
+      if (!id) {
+        const row = await db.prepare("INSERT INTO users (username, name, role, pass_hash) VALUES (?,?,?,?) RETURNING id")
+          .bind(username, name, role, hash).first();
+        return json({ id: row.id }, 201);
+      }
+      const active = bool(b.active);
+      // New password or deactivation logs the user out everywhere
+      const row = await db.prepare(`UPDATE users SET username=?, name=?, role=?, active=?, pass_hash=COALESCE(?, pass_hash),
+          session_ver=session_ver + CASE WHEN ? IS NOT NULL OR active!=? OR role!=? THEN 1 ELSE 0 END WHERE id=? RETURNING id`)
+        .bind(username, name, role, active, hash, hash, active, role, id).first();
+      return row ? json({ id: row.id }) : bad("Not found", 404);
+    }
+    if (id && method === "DELETE") {
+      if (id === user.id) return bad("You cannot delete yourself");
+      // Keep the user's name on past records: deactivate instead of deleting if they did any work
+      const used = await db.prepare(`SELECT (SELECT COUNT(*) FROM service_requests WHERE created_by=?1 OR paid_by=?1)
+          + (SELECT COUNT(*) FROM request_events WHERE user_id=?1) n`).bind(id).first();
+      if (used.n) {
+        await db.prepare("UPDATE users SET active=0, session_ver=session_ver+1 WHERE id=?").bind(id).run();
+        return json({ ok: true, deactivated: true });
+      }
+      await db.prepare("DELETE FROM users WHERE id=?").bind(id).run();
+      return json({ ok: true });
+    }
+  }
 
   // ---------- stats ----------
   if (seg[1] === "stats") {
@@ -65,8 +150,10 @@ export async function handleAdmin(req, env, url, seg) {
         FROM request_events e JOIN service_requests r ON r.id=e.request_id JOIN services s ON s.id=r.service_id
         WHERE r.status!='draft' ORDER BY e.id DESC LIMIT 12`),
     ]);
-    return json({ byStatus: byStatus.results, ...totals.results[0], dueToday: due.results[0].n, requests: reqs.results,
-      period: period.results[0], byService: bySvc.results, activity: activity.results });
+    const out = { byStatus: byStatus.results, ...totals.results[0], dueToday: due.results[0].n, requests: reqs.results,
+      period: period.results[0], byService: bySvc.results, activity: activity.results };
+    if (isAdmin) out.income = await incomeStats(db);
+    return json(out);
   }
 
   // ---------- customers ----------
@@ -192,6 +279,7 @@ export async function handleAdmin(req, env, url, seg) {
       const status = url.searchParams.get("status");
       const q = `%${url.searchParams.get("q") || ""}%`;
       let sql = `SELECT r.id, r.code, r.name, r.phone, r.status, r.created_at, r.updated_at, r.lang, r.extra, s.name_en, s.name_gu, s.is_custom,
+                        r.amount, r.created_by, ${USER_NAME("r.created_by")} created_by_name,
                         (SELECT COUNT(*) FROM request_files f WHERE f.request_id=r.id) nfiles
                  FROM service_requests r JOIN services s ON s.id=r.service_id
                  WHERE r.status!='draft' AND (r.code LIKE ?1 OR r.name LIKE ?1 OR r.phone LIKE ?1)`;
@@ -204,19 +292,20 @@ export async function handleAdmin(req, env, url, seg) {
       return json((await db.prepare(sql).bind(...args).all()).results.map(withCustomTitle));
     }
     if (id && !seg[3] && method === "GET") {
-      const r = await db.prepare(`SELECT r.*, s.name_en, s.name_gu, s.is_custom FROM service_requests r
-                                  JOIN services s ON s.id=r.service_id WHERE r.id=?`).bind(id).first();
+      const r = await db.prepare(`SELECT r.*, s.name_en, s.name_gu, s.is_custom, s.fee,
+                                    ${USER_NAME("r.created_by")} created_by_name, ${USER_NAME("r.paid_by")} paid_by_name
+                                  FROM service_requests r JOIN services s ON s.id=r.service_id WHERE r.id=?`).bind(id).first();
       if (!r) return bad("Not found", 404);
       const [files, events] = await db.batch([
         db.prepare("SELECT id, kind, label, content_type, size, created_at FROM request_files WHERE request_id=? ORDER BY id").bind(id),
-        db.prepare("SELECT * FROM request_events WHERE request_id=? ORDER BY id DESC").bind(id),
+        db.prepare(`SELECT e.*, ${USER_NAME("e.user_id")} user_name FROM request_events e WHERE request_id=? ORDER BY id DESC`).bind(id),
       ]);
       return json({ ...withCustomTitle(r), extra: parseJSON(r.extra, {}), files: files.results, events: events.results });
     }
     if (id && !seg[3] && method === "PUT") {
       // Status update + note (public note is shown to the customer on the tracking page)
       const b = await body(req);
-      const r = await db.prepare("SELECT status FROM service_requests WHERE id=?").bind(id).first();
+      const r = await db.prepare("SELECT status, amount FROM service_requests WHERE id=?").bind(id).first();
       if (!r) return bad("Not found", 404);
       const status = REQ_STATUSES.includes(b.status) ? b.status : r.status;
       const note = str(b.note, 1000);
@@ -227,7 +316,16 @@ export async function handleAdmin(req, env, url, seg) {
            closed_at=CASE WHEN ? IN ('completed','rejected','cancelled') THEN COALESCE(closed_at, datetime('now')) ELSE NULL END,
            updated_at=datetime('now') WHERE id=?`)
         .bind(status, str(b.internal_notes, 4000), isPublic, note, note, status !== r.status ? 1 : 0, status, id)];
-      const ev = (st, n, pub) => db.prepare("INSERT INTO request_events (request_id, status, note, is_public) VALUES (?,?,?,?)").bind(id, st, n, pub);
+      const ev = (st, n, pub) => db.prepare("INSERT INTO request_events (request_id, status, note, is_public, user_id) VALUES (?,?,?,?,?)").bind(id, st, n, pub, user.id);
+      // Money received: recording or changing it moves the income to today and to this user
+      if (b.amount !== undefined) {
+        const amt = amount(b.amount);
+        if (amt !== r.amount) {
+          stmts.push(db.prepare(`UPDATE service_requests SET amount=?1, paid_at=CASE WHEN ?1 IS NULL THEN NULL ELSE datetime('now') END,
+              paid_by=CASE WHEN ?1 IS NULL THEN NULL ELSE ?2 END WHERE id=?3`).bind(amt, user.id, id),
+            ev(null, amt == null ? `Amount removed (was ₹${r.amount})` : `Amount received: ₹${amt}` + (r.amount != null ? ` (was ₹${r.amount})` : ""), 0));
+        }
+      }
       const changed = status !== r.status;
       if (changed && (isPublic || !note)) stmts.push(ev(status, note, 1));          // status change (+ public note)
       else if (changed) stmts.push(ev(status, null, 1), ev(null, note, 0));          // status public, note private
@@ -237,7 +335,7 @@ export async function handleAdmin(req, env, url, seg) {
     }
     if (id && seg[3] === "purge-files" && method === "POST") {
       const n = await purgeRequestFiles(env, id);
-      await db.prepare("INSERT INTO request_events (request_id, note) VALUES (?, ?)").bind(id, `Documents deleted (${n} files)`).run();
+      await db.prepare("INSERT INTO request_events (request_id, note, user_id) VALUES (?, ?, ?)").bind(id, `Documents deleted (${n} files)`, user.id).run();
       return json({ ok: true, deleted: n });
     }
     if (id && !seg[3] && method === "DELETE") {
