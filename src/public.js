@@ -34,7 +34,7 @@ export async function handlePublic(req, env, url, seg) {
   if (seg[2] === "services" && method === "GET") {
     const [svc, set] = await db.batch([
       db.prepare("SELECT * FROM services WHERE active=1 ORDER BY sort, id"),
-      db.prepare("SELECT key, value FROM settings"),
+      db.prepare("SELECT key, value FROM settings WHERE key IN ('shop_phone','shop_email','shop_address')"),
     ]);
     return json({
       retention_days: Number(env.RETENTION_DAYS || 90),

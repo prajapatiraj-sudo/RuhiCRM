@@ -21,6 +21,18 @@ function withCustomTitle(r) {
   return out;
 }
 
+// Metres between a GPS point and the shop location from settings (null if the shop location is not set)
+async function distanceFromShop(db, lat, lng) {
+  const { results } = await db.prepare("SELECT key, value FROM settings WHERE key IN ('shop_lat','shop_lng')").all();
+  const s = Object.fromEntries(results.map((r) => [r.key, r.value]));
+  const sLat = parseFloat(s.shop_lat), sLng = parseFloat(s.shop_lng);
+  if (!isFinite(sLat) || !isFinite(sLng)) return null;
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (lat - sLat) * rad, dLng = (lng - sLng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(sLat * rad) * Math.cos(lat * rad) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)));
+}
+
 // Income from amounts recorded on requests, by IST date of recording (admin only)
 async function incomeStats(db) {
   const D = "date(r.paid_at, '+330 minutes')";
@@ -74,8 +86,73 @@ export async function handleAdmin(req, env, url, seg, user) {
   // Staff can work on requests, enquiries and customers. Deleting, the service catalog, shop settings,
   // users and income figures are admin-only.
   const adminOnly = method === "DELETE" || seg[1] === "users" || seg[3] === "purge-files"
-    || (seg[1] === "services" && method !== "GET") || (seg[1] === "settings" && method !== "GET");
+    || (seg[1] === "services" && method !== "GET") || (seg[1] === "settings" && method !== "GET")
+    || (seg[1] === "attendance" && method === "PUT");
   if (adminOnly && !isAdmin) return bad("Only admin can do this", 403);
+
+  // ---------- attendance ----------
+  if (seg[1] === "attendance") {
+    const ATT_COLS = `a.*, u.name user_name, u.username, ${USER_NAME("a.edited_by")} edited_by_name`;
+    // My current status: open shift (if any) and today's shifts
+    if (seg[2] === "me" && method === "GET") {
+      if (!user.id) return json({ owner: true });
+      const { results } = await db.prepare(`SELECT ${ATT_COLS} FROM attendance a JOIN users u ON u.id=a.user_id
+          WHERE a.user_id=? AND (a.out_at IS NULL OR date(a.in_at, '+330 minutes') = ${IST_TODAY}) ORDER BY a.id DESC LIMIT 10`).bind(user.id).all();
+      return json({ open: results.find((a) => !a.out_at) || null, today: results });
+    }
+    // Clock in / out with the phone's GPS position
+    if (seg[2] === "clock" && method === "POST") {
+      if (!user.id) return bad("The owner login has no attendance. Create your own user in Team to clock in.");
+      const b = await body(req);
+      const lat = Number(b.lat), lng = Number(b.lng);
+      if (b.lat == null || b.lng == null || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+        return bad("Location is required. Allow location access and try again.");
+      const acc = int(b.acc);
+      const dist = await distanceFromShop(db, lat, lng);
+      const open = await db.prepare("SELECT id FROM attendance WHERE user_id=? AND out_at IS NULL ORDER BY id DESC").bind(user.id).first();
+      if (b.action === "in") {
+        if (open) return bad("Already clocked in. Clock out first.");
+        const row = await db.prepare("INSERT INTO attendance (user_id, in_lat, in_lng, in_acc, in_dist) VALUES (?,?,?,?,?) RETURNING *")
+          .bind(user.id, lat, lng, acc, dist).first();
+        return json(row, 201);
+      }
+      if (b.action === "out") {
+        if (!open) return bad("You are not clocked in.");
+        const row = await db.prepare("UPDATE attendance SET out_at=datetime('now'), out_lat=?, out_lng=?, out_acc=?, out_dist=? WHERE id=? RETURNING *")
+          .bind(lat, lng, acc, dist, open.id).first();
+        return json(row);
+      }
+      return bad("Invalid action");
+    }
+    // List: admins see everyone (optionally one user), staff only themselves. from/to are IST dates.
+    if (!id && method === "GET") {
+      const from = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("from") || "") ? url.searchParams.get("from") : null;
+      const to = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("to") || "") ? url.searchParams.get("to") : from;
+      const who = isAdmin ? Number(url.searchParams.get("user") || 0) : user.id;
+      let sql = `SELECT ${ATT_COLS} FROM attendance a JOIN users u ON u.id=a.user_id WHERE 1=1`;
+      const args = [];
+      if (from) { sql += ` AND date(a.in_at, '+330 minutes') BETWEEN ? AND ?`; args.push(from, to); }
+      if (who) { sql += " AND a.user_id=?"; args.push(who); }
+      sql += " ORDER BY a.in_at DESC LIMIT 1000";
+      return json((await db.prepare(sql).bind(...args).all()).results);
+    }
+    // Admin correction of times (given as IST "YYYY-MM-DDTHH:MM")
+    if (id && method === "PUT") {
+      const b = await body(req);
+      const ts = (v) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v || "") ? v.replace("T", " ") + ":00" : null);
+      const inAt = ts(b.in_at), outAt = ts(b.out_at);
+      if (!inAt) return bad("Clock-in time is required");
+      if (outAt && outAt <= inAt) return bad("Clock-out must be after clock-in");
+      const row = await db.prepare(`UPDATE attendance SET in_at=datetime(?, '-330 minutes'),
+          out_at=CASE WHEN ? IS NULL THEN NULL ELSE datetime(?, '-330 minutes') END, note=?, edited_by=? WHERE id=? RETURNING id`)
+        .bind(inAt, outAt, outAt, str(b.note, 300), user.id, id).first();
+      return row ? json(row) : bad("Not found", 404);
+    }
+    if (id && method === "DELETE") {
+      await db.prepare("DELETE FROM attendance WHERE id=?").bind(id).run();
+      return json({ ok: true });
+    }
+  }
 
   // ---------- users (admin only) ----------
   if (seg[1] === "users") {
@@ -371,7 +448,7 @@ export async function handleAdmin(req, env, url, seg, user) {
   if (seg[1] === "settings") {
     if (method === "PUT") {
       const b = await body(req);
-      const keys = ["shop_phone", "shop_email", "shop_address"];
+      const keys = ["shop_phone", "shop_email", "shop_address", "shop_lat", "shop_lng", "shop_radius"];
       await db.batch(keys.filter((k) => k in b).map((k) =>
         db.prepare("INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(k, str(b[k], 300) || "")));
     }

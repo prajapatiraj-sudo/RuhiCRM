@@ -5,6 +5,8 @@ Bilingual (English / ગુજરાતી) customer portal and admin CRM for a 
 - **Customer portal** (`/`): browse services, 3-step application (details → documents → review), photo/signature capture, document upload, "Other / Any service" option, tracking by ID + mobile, printable acknowledgement slip with QR code, WhatsApp sharing.
 - **Admin** (`/admin`): dashboard with stage-wise counts, service-wise report, recent activity; requests table with status updates and one-click WhatsApp updates; enquiries & follow-ups; customers; service catalog editor; shop settings.
 - **Team logins**: admins and shop staff each have their own username/password (Admin → Team). Staff fill requests for walk-in customers from the portal while logged in ("shop mode"), update status and record the amount received. Only admins see income (today / month / day-wise / per staff / per service), and only they can edit services, settings and the team, or delete anything. The owner can always log in as `admin` with the `ADMIN_PASSWORD` secret.
+- **Attendance**: staff clock in / clock out from their dashboard; the phone's GPS location is saved with both and compared with the shop location (Admin → Settings). Admins see day-wise and month-wise attendance (days present, hours, entries away from the shop) and can correct forgotten clock-outs.
+- **Login from the portal**: the customer portal header has a "Staff login" button for staff and admins.
 - **Privacy**: consent capture, private file storage, auto-deletion of documents 90 days after a request is closed, full customer erasure.
 
 ## Stack

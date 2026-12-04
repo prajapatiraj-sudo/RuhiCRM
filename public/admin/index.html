@@ -172,7 +172,7 @@ $("#loginForm").onsubmit = async (e) => {
 };
 async function logout() { await api("logout", { method: "POST" }).catch(() => {}); showLogin(); }
 
-const ALL_VIEWS = [["dash", "grid", "dashboard"], ["req", "inbox", "requests"], ["enq", "chat", "enquiries"], ["cust", "users", "customers"],
+const ALL_VIEWS = [["dash", "grid", "dashboard"], ["req", "inbox", "requests"], ["enq", "chat", "enquiries"], ["cust", "users", "customers"], ["att", "clock", "attendance"],
   ["svc", "file", "services", 1], ["team", "lock", "team", 1], ["set", "gear", "settings", 1]]; // 4th item: admin only
 let VIEWS = ALL_VIEWS;
 function drawNav() {
@@ -218,13 +218,13 @@ async function render() {
   const m = $("#main");
   try {
     if (view === "dash") {
-      const [st, due, reqs] = await Promise.all([api("stats"), api("enquiries?due=1"), api("requests?status=open")]);
+      const [st, due, reqs, att] = await Promise.all([api("stats"), api("enquiries?due=1"), api("requests?status=open"), ME.id ? api("attendance/me") : null]);
       STATS = st;
       const cnt = Object.fromEntries(st.requests.map((r) => [r.status, r.n]));
       const openReq = REQ.filter((x) => !["completed", "rejected", "cancelled"].includes(x)).reduce((a, x) => a + (cnt[x] || 0), 0);
       const p = st.period || {};
       const statBox = (ic, n, label, style = "") => `<div class="stat"><div class="ic" style="${style}">${icon(ic)}</div><div><b>${n ?? 0}</b><span>${label}</span></div></div>`;
-      m.innerHTML = (st.income ? incomeHTML(st.income) : "") + `<div class="stats">
+      m.innerHTML = (att ? attCard(att) : "") + (st.income ? incomeHTML(st.income) : "") + `<div class="stats">
         ${statBox("inbox", openReq, t("openRequests"))}
         ${statBox("plus", p.today, t("todayNew"), "background:var(--violet-soft);color:var(--violet)")}
         ${statBox("checkCircle", p.completed_month, t("completedMonth"), "background:var(--ok-soft);color:var(--ok)")}
@@ -305,6 +305,28 @@ async function render() {
           <div class="s">${esc(u.username)} · ${u.last_login_at ? t("lastLogin") + ": " + fmtDateTime(u.last_login_at) : t("neverLoggedIn")}</div></div>
           <span class="s">${u.nreq} ${t("requests")}</span> <span class="badge ${u.role === "admin" ? "b-new" : ""}">${t(u.role === "admin" ? "roleAdmin" : "roleStaff")}</span></div>`).join("")
           || emptyBox("users", t("noUsers"))}</div>`;
+    } else if (view === "att") {
+      const [mine, users] = await Promise.all([ME.id ? api("attendance/me") : null, isAdmin() ? api("users") : []]);
+      const range = attMode === "month" ? { from: attMonth + "-01", to: attMonth + "-31" } : { from: attDate, to: attDate };
+      const list = await api("attendance?" + new URLSearchParams({ ...range, ...(attUser ? { user: attUser } : {}) }));
+      ATT_LIST = list;
+      m.innerHTML = (mine ? attCard(mine) : "") + `
+        <div class="row" style="margin-bottom:12px">
+          ${pills([["day", t("attDay")], ["month", t("attMonth")]], attMode, "attMode")}
+          ${attMode === "month" ? `<input type="month" style="width:auto" value="${attMonth}" onchange="attMonth=this.value;render()">`
+            : `<input type="date" style="width:auto" value="${attDate}" onchange="attDate=this.value;render()">`}
+          ${isAdmin() ? `<select style="width:auto;min-width:160px" onchange="attUser=this.value;render()"><option value="">${t("allStaff")}</option>
+            ${users.map((u) => `<option value="${u.id}" ${String(attUser) === String(u.id) ? "selected" : ""}>${esc(u.name)}</option>`).join("")}</select>` : ""}
+        </div>
+        ${attMode === "month" ? attSummary(list) : ""}
+        <div class="card">${list.length ? `<div class="tblwrap"><table class="tbl"><thead><tr>
+          <th>${t("name")}</th><th>${t("clockIn")}</th><th>${t("clockOut")}</th><th class="num">${t("hours")}</th></tr></thead><tbody>
+          ${list.map((a) => `<tr ${isAdmin() ? `onclick="editAttendance(${a.id})"` : ""}>
+            <td><b>${esc(a.user_name)}</b><div class="muted small">${fmtDate(istDate(a.in_at))}</div></td>
+            <td>${fmtTime(a.in_at)} ${locCell(a.in_lat, a.in_lng, a.in_dist, a.in_acc)}</td>
+            <td>${a.out_at ? fmtTime(a.out_at) + " " + locCell(a.out_lat, a.out_lng, a.out_dist, a.out_acc) : `<span class="badge b-new">${t("stillIn")}</span>`}</td>
+            <td class="num money">${hoursText(shiftMs(a))}${a.note ? `<div class="muted small" title="${esc(a.note)}">✎ ${esc(a.edited_by_name || "")}</div>` : ""}</td></tr>`).join("")}
+          </tbody></table></div>` : emptyBox("clock")}</div>`;
     } else if (view === "set") {
       const st = await api("settings");
       m.innerHTML = `<form id="setf" class="card" style="max-width:520px"><h3 style="margin:0">${t("settings")}</h3>
@@ -312,9 +334,21 @@ async function render() {
         <label>${t("shopPhone")}</label><input name="shop_phone" inputmode="tel" value="${esc(st.shop_phone)}">
         <label>${t("shopEmail")}</label><input name="shop_email" type="email" value="${esc(st.shop_email)}">
         <label>${t("shopAddress")}</label><textarea name="shop_address">${esc(st.shop_address)}</textarea>
+        <h3 class="sub">${t("shopLocation")}</h3><p class="muted small" style="margin:0">${t("shopLocationHint")}</p>
+        <div class="grid2"><div><label>Latitude</label><input name="shop_lat" inputmode="decimal" value="${esc(st.shop_lat)}"></div>
+          <div><label>Longitude</label><input name="shop_lng" inputmode="decimal" value="${esc(st.shop_lng)}"></div>
+          <div><label>${t("shopRadius")}</label><input name="shop_radius" type="number" min="20" value="${esc(st.shop_radius || 150)}"></div>
+          <div style="align-self:end"><button type="button" class="btn soft sm" id="useLoc">${icon("activity", "sm")} ${t("useMyLocation")}</button></div></div>
+        <div class="err" id="locErr"></div>
         <div class="actions"><span class="muted small" id="setok"></span><button class="btn">${t("save")}</button></div></form>
         <div class="card" style="max-width:520px"><h3>${t("portalLink")}</h3><div class="linkbox" style="margin-top:8px"><code>${esc(PORTAL)}</code></div>
           <div class="row" style="margin-top:10px"><a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink("", portalShareText()))}">${icon("whatsapp", "sm")} ${t("sharePortal")}</a></div></div>`;
+      $("#useLoc").onclick = async (ev) => {
+        const b = ev.currentTarget; b.disabled = true; $("#locErr").textContent = "";
+        try { const p = await getPosition(); $("#setf").shop_lat.value = p.coords.latitude.toFixed(6); $("#setf").shop_lng.value = p.coords.longitude.toFixed(6); }
+        catch (e) { $("#locErr").textContent = locError(e); }
+        b.disabled = false;
+      };
       $("#setf").onsubmit = async (ev) => {
         ev.preventDefault();
         SETTINGS = await api("settings", { method: "PUT", body: Object.fromEntries(new FormData(ev.target)) });
@@ -324,6 +358,83 @@ async function render() {
     const s = $("#sq"); if (s && s.value && document.activeElement === document.body) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
   } catch (e) { if (e.message !== "login") m.innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
 }
+// ---------- attendance ----------
+let attMode = "day", attDate = today(), attMonth = today().slice(0, 7), attUser = "", ATT_LIST = [];
+const utcMs = (d) => Date.parse(d.replace(" ", "T") + "Z");
+const istDate = (d) => new Date(utcMs(d) + 330 * 60000).toISOString().slice(0, 10);
+const istInput = (d) => (d ? new Date(utcMs(d) + 330 * 60000).toISOString().slice(0, 16) : "");
+const fmtTime = (d) => new Date(utcMs(d)).toLocaleTimeString(LANG === "gu" ? "gu-IN" : "en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const shiftMs = (a) => (a.out_at ? utcMs(a.out_at) : Date.now()) - utcMs(a.in_at);
+const hoursText = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`; };
+function locCell(lat, lng, dist, acc) {
+  if (lat == null) return "";
+  const radius = Number(SETTINGS.shop_radius) || 150;
+  const tag = dist == null ? "" : dist <= radius ? `<span class="badge b-completed">${t("atShop")}</span>`
+    : `<span class="badge b-rejected">${dist >= 1000 ? (dist / 1000).toFixed(1) + " km" : dist + " m"} ${t("away")}</span>`;
+  return `<a class="plain small" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="± ${acc ?? "?"} m"
+    href="https://www.google.com/maps?q=${lat},${lng}">📍</a> ${tag}`;
+}
+function attCard(x) {
+  const o = x.open;
+  const todayMs = x.today.filter((a) => istDate(a.in_at) === today()).reduce((n, a) => n + shiftMs(a), 0);
+  return `<div class="card" style="border-top:3px solid ${o ? "var(--ok)" : "var(--warn)"}"><div class="row">
+    <div class="avatar" style="background:${o ? "var(--ok-soft)" : "var(--warn-soft)"};color:${o ? "var(--ok)" : "var(--warn)"}">${icon("clock")}</div>
+    <div class="grow"><b>${o ? t("clockedInSince", { time: fmtTime(o.in_at) }) : t("notClockedIn")}</b>
+      <div class="muted small">${t("todayWorked")}: ${hoursText(todayMs)}${o ? " · " + locCell(o.in_lat, o.in_lng, o.in_dist, o.in_acc) : ""}</div></div>
+    <button class="btn ${o ? "danger" : ""}" onclick="clock('${o ? "out" : "in"}', this)">${icon("clock", "sm")} ${t(o ? "clockOut" : "clockIn")}</button></div>
+    <div class="err" id="clockErr"></div></div>`;
+}
+function getPosition() {
+  return new Promise((res, rej) => navigator.geolocation
+    ? navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 })
+    : rej(new Error(t("locFailed"))));
+}
+const locError = (e) => (e && e.code === 1 ? t("locDenied") : e && e.code ? t("locFailed") : (e && e.message) || t("locFailed"));
+async function clock(action, btn) {
+  btn.disabled = true; btn.textContent = t("gettingLocation"); $("#clockErr").textContent = "";
+  try {
+    const p = await getPosition();
+    await api("attendance/clock", { method: "POST", body: { action, lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) } });
+    render();
+  } catch (e) {
+    if (e.message === "login") return;
+    $("#clockErr").textContent = locError(e);
+    btn.disabled = false; btn.textContent = t(action === "in" ? "clockIn" : "clockOut");
+  }
+}
+// Month view: days present and hours per person
+function attSummary(list) {
+  const by = {};
+  for (const a of list) {
+    const p = (by[a.user_id] ||= { name: a.user_name, days: new Set(), ms: 0, away: 0 });
+    p.days.add(istDate(a.in_at)); p.ms += shiftMs(a);
+    const r = Number(SETTINGS.shop_radius) || 150;
+    if ((a.in_dist ?? 0) > r || (a.out_dist ?? 0) > r) p.away++;
+  }
+  const rows = Object.values(by);
+  if (!rows.length) return "";
+  return `<div class="card"><h3 style="margin-top:0">${t("monthSummary")}</h3><table class="tbl"><thead><tr><th>${t("name")}</th>
+    <th class="num">${t("daysPresent")}</th><th class="num">${t("hours")}</th><th class="num">${t("avgPerDay")}</th><th class="num">${t("awayEntries")}</th></tr></thead><tbody>
+    ${rows.map((p) => `<tr><td><b>${esc(p.name)}</b></td><td class="num">${p.days.size}</td><td class="num money">${hoursText(p.ms)}</td>
+      <td class="num money">${hoursText(p.ms / p.days.size)}</td><td class="num">${p.away || "—"}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function editAttendance(id) {
+  const a = ATT_LIST.find((x) => x.id === id); if (!a) return;
+  openDlg(`<form id="atf"><h2>${esc(a.user_name)}</h2><p class="muted small">${t("attEditHint")}</p>
+    <div class="grid2"><div><label>${t("clockIn")}</label><input type="datetime-local" name="in_at" required value="${istInput(a.in_at)}"></div>
+      <div><label>${t("clockOut")}</label><input type="datetime-local" name="out_at" value="${istInput(a.out_at)}"></div></div>
+    <label>${t("note")}</label><input name="note" value="${esc(a.note)}" placeholder="${esc(t("attNoteHint"))}">
+    <div class="err" id="ferr"></div>
+    <div class="actions"><button type="button" class="btn danger sm" onclick="delAttendance(${a.id})">${t("delete")}</button>
+      <button type="button" class="btn ghost" onclick="closeDlg()">${t("cancel")}</button><button class="btn">${t("save")}</button></div></form>`);
+  $("#atf").onsubmit = async (ev) => {
+    ev.preventDefault();
+    try { await api("attendance/" + a.id, { method: "PUT", body: Object.fromEntries(new FormData(ev.target)) }); closeDlg(); render(); }
+    catch (err) { $("#ferr").textContent = err.message; }
+  };
+}
+async function delAttendance(id) { if (!confirm(t("confirmDelete"))) return; await api("attendance/" + id, { method: "DELETE" }); closeDlg(); render(); }
+
 // Income summary (admin only): today / yesterday / 7 days / month, then day-wise, staff-wise and service-wise
 function incomeHTML(x) {
   const box = (n, label, sub) => `<div class="stat"><div class="ic" style="background:var(--ok-soft);color:var(--ok)">₹</div><div><b class="money">${rupees(n)}</b><span>${label}${sub ? " · " + sub : ""}</span></div></div>`;

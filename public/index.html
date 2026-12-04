@@ -168,6 +168,7 @@
       <a href="#/track" id="navTrack"></a>
     </nav>
     <div id="langSlot"></div>
+    <a id="loginLink" class="btn ghost sm" href="/admin/"></a>
   </div>
   <div id="staffBar" class="staffbar" hidden></div>
 </header>
@@ -674,12 +675,15 @@ function showPrivacy() {
 
 // ---------- boot ----------
 function drawStaffBar() {
+  // Staff and admin log in from here; once logged in it leads to their dashboard
+  $("#loginLink").innerHTML = STAFF ? `${icon("grid", "sm")} ${esc(t("myDashboard"))}` : `${icon("lock", "sm")} ${esc(t("staffLogin"))}`;
   const bar = $("#staffBar");
   bar.hidden = !STAFF;
   if (STAFF) bar.innerHTML = `<div class="container"><b>${icon("lock", "sm")} ${esc(t("staffMode"))}</b>
     <span class="grow">${esc(t("staffModeText", { name: STAFF.name }))}</span><a class="btn ghost sm" href="/admin/">${esc(t("backToAdmin"))}</a></div>`;
 }
 $("#langSlot").innerHTML = langSwitchHTML();
+drawStaffBar();
 bindLangSwitch(() => { if (state && $("#af")) saveValues(); drawStaffBar(); route(); });
 // Shop staff logged in to admin: the request is recorded as filled by them
 fetch("/api/me", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((me) => {
