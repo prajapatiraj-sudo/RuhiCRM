@@ -384,7 +384,7 @@ for (const id of ["#cropX", "#cropY", "#cropW"]) {
 // ---------- loading ----------
 const fileInput = $("#file");
 const pickFile = () => fileInput.click();
-$("#uploadBtn").onclick = $("#uploadTop").onclick = $("#drop").onclick = pickFile;
+$("#uploadTop").onclick = $("#drop").onclick = pickFile;
 $("#drop").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFile(); } };
 fileInput.onchange = () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); fileInput.value = ""; };
 
@@ -411,7 +411,7 @@ async function loadFile(file) {
   clearPhoto();
   img = next;
   $("#fileInfo").textContent = `${file.name} · ${img.naturalWidth} × ${img.naturalHeight} px`;
-  $("#uploadBtn").textContent = $("#uploadTop").textContent = "Replace Photo";
+  $("#uploadTop").textContent = "Replace Photo";
   setTab(tab);
   resetCrop();
   update("adjust");
@@ -432,7 +432,7 @@ $("#removeBtn").onclick = () => {
   clearPhoto();
   if (mode === "manual") setMode("auto");
   $("#fileInfo").textContent = "JPG, PNG or WebP. The photo stays on this device.";
-  $("#uploadBtn").textContent = $("#uploadTop").textContent = "Upload Photo";
+  $("#uploadTop").textContent = "Upload Photo";
   for (const id of ["#photoPrev"]) $(id).getContext("2d").clearRect(0, 0, $(id).width, $(id).height);
   showError(""); setTab(tab); update();
 };
@@ -638,13 +638,21 @@ $$("#modeSeg button").forEach((b) => (b.onclick = () => setMode(b.dataset.mode))
 
 function setTab(next) {
   tab = next;
-  $$(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  $$(".tabs button[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   $("#drop").hidden = !!img;
   $("#cropPane").hidden = !img || tab !== "crop";
   $("#paperPane").hidden = !img || tab !== "paper";
   if (img && tab === "crop") { fitView(); drawStage(); }
 }
-$$(".tabs button").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+$$(".tabs button[data-tab]").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+
+// Left panel shows one group of controls at a time; the centre follows what is being edited
+function showPanel(name) {
+  $$("#ctabs button").forEach((b) => b.classList.toggle("active", b.dataset.panel === name));
+  $$("[data-for]").forEach((el) => (el.hidden = el.dataset.for !== name));
+  setTab(name === "paper" ? "paper" : "crop");
+}
+$$("#ctabs button").forEach((b) => (b.onclick = () => showPanel(b.dataset.panel)));
 
 // ---------- manual layout ----------
 const big = $("#paperBig");

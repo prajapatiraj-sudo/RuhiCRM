@@ -229,6 +229,15 @@ function svcCard(s) {
     </div>
     <span class="go">${t("apply")} ${icon("right")}</span></a>`;
 }
+// The photo maker is a free-to-open tool, not an application form, so it is not in the services table
+function photoToolCard() {
+  return `<a class="svc" href="/photo/">
+    <div class="ic">${icon("camera")}</div>
+    <h3>${esc(t("photoTool"))}</h3>
+    <p>${esc(t("photoToolDesc"))}</p>
+    <div class="meta"><span class="chip">${icon("check")} ${esc(t("noLogin"))}</span></div>
+    <span class="go">${esc(t("openTool"))} ${icon("right")}</span></a>`;
+}
 function renderHome() {
   $("#main").innerHTML = `
   <section class="hero"><div class="container">
@@ -248,8 +257,9 @@ function renderHome() {
     const q = searchQ.trim().toLowerCase();
     const list = SERVICES.filter((s) => s.is_custom || !q || [s.name_en, s.name_gu, s.desc_en, s.desc_gu].some((x) => (x || "").toLowerCase().includes(q)));
     const regular = list.filter((s) => !s.is_custom), custom = list.filter((s) => s.is_custom);
-    $("#grid").innerHTML = regular.map(svcCard).join("") +
-      (q && !regular.length ? `<div class="card" style="grid-column:1/-1;margin:0"><b>${t("noMatch")}</b> <span class="muted">${t("cantFindSub")}</span></div>` : "") +
+    const tool = !q || "passport size photo maker પાસપોર્ટ સાઇઝ ફોટો મેકર".includes(q);
+    $("#grid").innerHTML = (tool ? photoToolCard() : "") + regular.map(svcCard).join("") +
+      (q && !regular.length && !tool ? `<div class="card" style="grid-column:1/-1;margin:0"><b>${t("noMatch")}</b> <span class="muted">${t("cantFindSub")}</span></div>` : "") +
       custom.map(svcCard).join("");
   };
   draw();
