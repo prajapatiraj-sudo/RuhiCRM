@@ -70,9 +70,10 @@ input[type=range] { width: 100%; margin: 3px 0; padding: 0; border: 0; backgroun
 #manualTools input { width: 76px; padding: 5px 7px; font-size: 13px; }
 
 .previews { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.sheetbox { flex: 3; }
-.photobox { flex: 2; }
+.photobox { flex: 3; }
+.sheetbox { flex: 2; }
 .previews h2:not(:first-child) { margin-top: 8px; }
+.studio[data-step="3"] .previews #sheetInfo { margin-top: 8px; text-align: center; }
 .previews .hint { margin-top: 4px; }
 .dims { text-align: center; font-size: 12px; font-weight: 600; margin: 4px 0 0; }
 .actionsbar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; flex: none; }
@@ -84,40 +85,83 @@ input[type=range] { width: 100%; margin: 3px 0; padding: 0; border: 0; backgroun
 #printThumb { display: block; max-width: 100%; max-height: 50vh; margin: 12px auto 0; border: 1px solid var(--line-2); }
 #printArea { display: none; }
 
+/* ---------- the three steps ---------- */
+.steps { display: flex; justify-content: center; gap: 6px; padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
+.steps button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; border-radius: 99px; padding: 5px 16px 5px 6px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.steps button b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 2px solid var(--line-2); font-size: 13px; }
+.steps button.active { background: var(--brand-soft); color: var(--brand); }
+.steps button.active b, .steps button.done b { background: var(--brand); border-color: var(--brand); color: #fff; }
+.steps button:disabled { opacity: .5; cursor: default; }
+
+.studio[data-step="1"] { grid-template-columns: minmax(0, 720px); justify-content: center; }
+.upload { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.upload .hint { text-align: center; }
+.drop b { font-size: 22px; }
+.drop .btn { margin: 8px 0; pointer-events: none; }
+.drop .tips { margin-top: 14px; font-size: 13px; color: var(--ink-2); white-space: pre-wrap; }
+.tip { margin: 0 0 6px; font-size: 13px; font-weight: 600; text-align: center; color: var(--ink-2); flex: none; }
+.pbody h2 { margin: 10px 0 4px; }
+.pbody h2:first-child { margin-top: 0; }
+.pbody label.slider { margin: 4px 0 0; }
+.pbody .swatches { margin: 8px 3px 3px; }
+.pbody .hint { margin-top: 3px; }
+details { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
+summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand); }
+.actionsbar .next, .actionsbar .wide { grid-column: 1 / -1; }
+
 @media (max-width: 1150px) {
   .studio { grid-template-columns: 260px minmax(0, 1fr) 210px; gap: 8px; padding: 8px; }
   .zoombar label.check { display: none; }
 }
 
-/* Phones and small tablets: photo on top, controls below, buttons at the bottom — still one screen */
+/* Phones and small tablets: photo on top, controls below, next button at the bottom — still one screen */
 @media (max-width: 820px) {
   .phead { gap: 6px; padding: 6px 8px; }
   .phead .logo, .phead p, .phead h1 span, .phead .back { display: none; }
   .phead h1 { font-size: 13px; }
   .phead .btn { padding: 6px 9px; font-size: 12px; }
+  .steps { gap: 2px; padding: 4px; }
+  .steps button { padding: 3px 8px 3px 3px; font-size: 12px; gap: 5px; }
+  .steps button b { width: 22px; height: 22px; font-size: 11px; }
   .studio { display: flex; flex-direction: column; gap: 6px; padding: 6px; }
   .center { order: 1; flex: 1; padding: 6px; }
-  .left { order: 2; flex: none; height: 30vh; height: 30dvh; padding: 6px; }
-  .right { order: 3; flex: none; padding: 6px; }
-  .tabs { margin-bottom: 6px; }
-  .previews { display: none; }
-  .actionsbar { margin: 0; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .left { order: 2; flex: none; height: 30vh; height: 30dvh; padding: 6px 8px; }
+  .pbody[data-show="2"] { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 3px; align-content: start; }
+  .pbody[data-show="2"] > * { grid-column: 1 / -1; min-width: 0; }
+  .pbody[data-show="2"] > h2 { display: none; }
+  .pbody[data-show="2"] > label.slider { grid-column: auto; margin: 0; }
+  .pbody[data-show="2"] > #edgeRow { grid-column: 1 / -1; }
+  .pbody[data-show="2"] > #bgRemove { grid-column: auto; align-self: end; margin: 0; font-size: 12px; padding: 7px 2px; }
+  #bgStatus:not(.busy) { display: none; }
+  .right { order: 3; flex: none; flex-direction: row; align-items: stretch; gap: 8px; padding: 6px; }
+  .previews { flex: none; width: 62px; }
+  .previews h2, .previews .hint, .previews .dims, .sheetbox { display: none; }
+  .photobox { flex: 1; min-height: 64px; }
+  .fitbox canvas { max-width: calc(100% - 6px); max-height: calc(100% - 6px); }
+  .actionsbar { flex: 1; margin: 0; grid-template-columns: repeat(6, 1fr); gap: 5px; align-content: center; }
   .actionsbar .btn { grid-column: span 3; padding: 7px 2px; font-size: 12px; }
   .actionsbar .btn:nth-child(-n+3) { grid-column: span 2; }
+  .actionsbar .next { grid-column: 1 / -1 !important; font-size: 15px; padding: 10px; }
+  .actionsbar .wide { grid-column: 1 / -1 !important; }
   .actionsbar .btn.print { font-size: 12.5px; padding: 7px 2px; }
+  .zoombar { margin-top: 5px; }
+  .tip { font-size: 11.5px; }
   #cropInfo, #paperHint { display: none; }
-  [data-for=size] .cropnums, [data-for=size] .hint:last-child { display: none; }
-  [data-for=adjust] { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; align-content: start; }
-  [data-for=adjust] label { margin-top: 2px; }
-  [data-for=adjust] .btns.four { grid-column: 1 / -1; margin-top: 6px; }
-  [data-for=adjust] .btn.block { align-self: end; font-size: 11.5px; padding: 7px 4px; }
   #cropInfo:has(.warn) { display: block; }
+}
+
+@media (min-width: 821px) and (max-height: 640px) {
+  .pbody h2 { margin-top: 4px; }
+  .pbody label.slider { margin-top: 0; }
+  .pbody .swatches { margin-top: 4px; }
+  details { margin-top: 4px; padding-top: 3px; }
+  #resetBtn { margin-top: 4px; }
 }
 
 /* Very short windows (phone held sideways): let the page scroll instead of crushing everything */
 @media (max-height: 480px) {
   body.app { height: auto; overflow: auto; }
-  .studio { flex: none; height: 520px; }
+  .studio { flex: none; height: 560px; }
 }
 
 /* Print: only the sheet, at its exact physical size. Width/height come from the @page rule set by app.js. */

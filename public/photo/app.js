@@ -17,7 +17,7 @@ let crop = { cx: 0, cy: 0, w: 100 };      // in rotated-image pixels
 let view = { s: 1, ox: 0, oy: 0 };        // crop editor: screen = o + image * s
 let bgColor = "#ffffff";
 let mode = "auto", items = [], selected = -1, layout = null;
-let tab = "crop", loadId = 0;
+let step = 1, loadId = 0;
 
 const photo = document.createElement("canvas"); // final passport photo at 300 DPI
 const sheet = document.createElement("canvas"); // final 4x6 sheet at 300 DPI
@@ -411,8 +411,7 @@ async function loadFile(file) {
   clearPhoto();
   img = next;
   $("#fileInfo").textContent = `${file.name} · ${img.naturalWidth} × ${img.naturalHeight} px`;
-  $("#uploadTop").textContent = "Replace Photo";
-  setTab(tab);
+  setStep(2);
   resetCrop();
   update("adjust");
 }
@@ -425,16 +424,16 @@ function clearPhoto() {
   syncSliders();
   $("#edgeRow").hidden = true;
   $("#bgRemove").textContent = "Remove background";
-  $("#bgStatus").textContent = "Runs on this device. First use downloads about 25 MB.";
+  $("#bgStatus").textContent = "First use downloads about 25 MB.";
+  $("#bgStatus").classList.remove("busy");
 }
 $("#removeBtn").onclick = () => {
   loadId++;
   clearPhoto();
   if (mode === "manual") setMode("auto");
-  $("#fileInfo").textContent = "JPG, PNG or WebP. The photo stays on this device.";
-  $("#uploadTop").textContent = "Upload Photo";
+  $("#fileInfo").textContent = "The photo stays on this device. It is not uploaded to any server.";
   for (const id of ["#photoPrev"]) $(id).getContext("2d").clearRect(0, 0, $(id).width, $(id).height);
-  showError(""); setTab(tab); update();
+  setStep(1); update();
 };
 
 // ---------- adjustments, rotate, flip ----------
@@ -515,7 +514,8 @@ $("#bgRemove").onclick = async () => {
   }
   const current = img;
   btn.disabled = true; btn.textContent = "Working…";
-  status.textContent = "Loading the background removal model…";
+  status.textContent = "Please wait, loading…";
+  status.classList.add("busy");
   try {
     if (!mask) {
       const seg = await loadSegmenter();
@@ -629,30 +629,29 @@ function setMode(next) {
   $("#manualTools").hidden = mode !== "manual";
   $("#paperHint").hidden = mode === "manual";
   if (mode === "custom") { computeLayout(); $("#count").value = clamp(had || layout.count, 1, layout.count || 1); }
-  if (mode === "manual") { setTab("paper"); if (!had) resetManual(); }
+  if (mode === "manual") { setStep(3); if (!had) resetManual(); }
   selected = -1;
   showError("");
   update();
 }
 $$("#modeSeg button").forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 
-function setTab(next) {
-  tab = next;
-  $$(".tabs button[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-  $("#drop").hidden = !!img;
-  $("#cropPane").hidden = !img || tab !== "crop";
-  $("#paperPane").hidden = !img || tab !== "paper";
-  if (img && tab === "crop") { fitView(); drawStage(); }
+// The tool is a 3-step flow: 1 upload, 2 set the photo, 3 preview and print
+function setStep(next) {
+  step = img ? next : 1;
+  $(".studio").dataset.step = step;
+  $$("[data-show]").forEach((el) => (el.hidden = !el.dataset.show.split(" ").includes(String(step))));
+  $$(".steps button").forEach((b) => {
+    const n = Number(b.dataset.go);
+    b.classList.toggle("active", n === step);
+    b.classList.toggle("done", n < step);
+  });
+  $("#uploadTop").hidden = $("#removeBtn").hidden = !img;
+  $("#contBtn").hidden = !img;
+  showError("");
+  if (img && step === 2) { fitView(); drawStage(); }
 }
-$$(".tabs button[data-tab]").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
-
-// Left panel shows one group of controls at a time; the centre follows what is being edited
-function showPanel(name) {
-  $$("#ctabs button").forEach((b) => b.classList.toggle("active", b.dataset.panel === name));
-  $$("[data-for]").forEach((el) => (el.hidden = el.dataset.for !== name));
-  setTab(name === "paper" ? "paper" : "crop");
-}
-$$("#ctabs button").forEach((b) => (b.onclick = () => showPanel(b.dataset.panel)));
+$$("[data-go]").forEach((b) => (b.onclick = () => { setStep(Number(b.dataset.go)); update(); }));
 
 // ---------- manual layout ----------
 const big = $("#paperBig");
@@ -806,6 +805,6 @@ window.addEventListener("afterprint", () => $("#printImg").removeAttribute("src"
 new ResizeObserver(() => { if (img && !$("#cropPane").hidden) { fitView(); drawStage(); } }).observe($(".stage"));
 setPageSize();
 setBg(bgColor);
-setTab("crop");
+setStep(1);
 syncSliders();
 update();

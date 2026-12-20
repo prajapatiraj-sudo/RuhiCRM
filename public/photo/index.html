@@ -20,110 +20,114 @@
     <h1>RUHI COMPUTER <span>Passport Photo Maker</span></h1>
     <p>Professional Passport Photo &amp; 4×6 Print Studio</p>
   </div>
-  <button class="btn sm light" id="uploadTop" type="button">Upload Photo</button>
-  <button class="btn sm outline" id="removeBtn" type="button" data-need>Remove</button>
+  <button class="btn sm light" id="uploadTop" type="button" hidden>Change photo</button>
+  <button class="btn sm outline" id="removeBtn" type="button" hidden>Remove</button>
   <a class="btn sm outline" href="/">←<span class="back"> Services</span></a>
 </header>
+<nav class="steps" aria-label="Steps">
+  <button type="button" data-go="1"><b>1</b><span>Upload photo</span></button>
+  <button type="button" data-go="2" data-need><b>2</b><span>Set photo</span></button>
+  <button type="button" data-go="3" data-need><b>3</b><span>Preview &amp; print</span></button>
+</nav>
 <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
 
-<main class="studio">
-  <!-- LEFT: controls, one group at a time so the page never scrolls -->
-  <aside class="panel left">
-    <div class="tabs" id="ctabs">
-      <button type="button" data-panel="size" class="active">Size</button>
-      <button type="button" data-panel="adjust">Adjust</button>
-      <button type="button" data-panel="bg">Background</button>
-      <button type="button" data-panel="paper">Paper</button>
-    </div>
-
-    <div class="pbody">
-      <section data-for="size">
-        <h2>Passport size</h2>
-        <select id="sizeSel">
-          <option value="in35">Indian passport — 35 × 45 mm</option>
-          <option value="std2">Standard passport — 2 × 2 inch</option>
-          <option value="custom">Custom size</option>
-        </select>
-        <div id="customSize" hidden>
-          <div class="trio">
-            <label>Width<input id="cw" type="number" min="0" step="any"></label>
-            <label>Height<input id="ch" type="number" min="0" step="any"></label>
-            <label>Unit<select id="unit"><option value="mm">mm</option><option value="in">inch</option><option value="px">px</option></select></label>
-          </div>
-          <p class="err" id="sizeErr"></p>
+<main class="studio" data-step="1">
+  <!-- LEFT: the controls for the current step -->
+  <aside class="panel left" data-show="2 3">
+    <div class="pbody" data-show="2">
+      <h2>Photo size</h2>
+      <select id="sizeSel" aria-label="Photo size">
+        <option value="in35">Indian passport — 35 × 45 mm</option>
+        <option value="std2">Standard passport — 2 × 2 inch</option>
+        <option value="custom">Custom size</option>
+      </select>
+      <div id="customSize" hidden>
+        <div class="trio">
+          <label>Width<input id="cw" type="number" min="0" step="any"></label>
+          <label>Height<input id="ch" type="number" min="0" step="any"></label>
+          <label>Unit<select id="unit"><option value="mm">mm</option><option value="in">inch</option><option value="px">px</option></select></label>
         </div>
-        <p class="hint" id="fileInfo">JPG, PNG or WebP. The photo stays on this device.</p>
+        <p class="err" id="sizeErr"></p>
+      </div>
+
+      <h2>Straighten the face</h2>
+      <div class="btns two">
+        <button class="btn sm ghost" id="rotL" type="button" data-need>⟲ Turn left</button>
+        <button class="btn sm ghost" id="rotR" type="button" data-need>⟳ Turn right</button>
+      </div>
+      <label class="slider">Tilt <output></output><input type="range" id="straighten" min="-15" max="15" step="0.5" value="0" data-need></label>
+
+      <h2>Light</h2>
+      <label class="slider">Brightness <output></output><input type="range" id="brightness" min="-100" max="100" value="0" data-need></label>
+      <label class="slider">Contrast <output></output><input type="range" id="contrast" min="-100" max="100" value="0" data-need></label>
+
+      <h2>Background</h2>
+      <button class="btn sm block" id="bgRemove" type="button" data-need>Remove background</button>
+      <p class="hint" id="bgStatus">First use downloads about 25 MB.</p>
+      <label class="slider" id="edgeRow" hidden>Edge trim <output></output><input type="range" id="edge" min="-50" max="50" value="0"></label>
+      <div class="swatches" id="swatches" title="Background colour (replaces the background after it is removed)">
+        <button type="button" data-color="#ffffff" style="--c:#ffffff" title="White"></button>
+        <button type="button" data-color="#cfe8ff" style="--c:#cfe8ff" title="Light blue"></button>
+        <button type="button" data-color="#e5e7eb" style="--c:#e5e7eb" title="Light grey"></button>
+        <label title="Custom colour"><input type="color" id="bgCustom" value="#ffffff"></label>
+      </div>
+
+      <details>
+        <summary>More options</summary>
+        <label class="slider">Saturation <output></output><input type="range" id="saturation" min="-100" max="100" value="0" data-need></label>
+        <label class="slider">Sharpness <output></output><input type="range" id="sharpness" min="0" max="100" value="0" data-need></label>
+        <div class="btns two">
+          <button class="btn sm ghost" id="flipH" type="button" data-need>⇋ Flip sideways</button>
+          <button class="btn sm ghost" id="flipV" type="button" data-need>⇅ Flip upside</button>
+        </div>
         <div class="cropnums">
           <label>Crop X<input type="number" id="cropX" step="1"></label>
           <label>Crop Y<input type="number" id="cropY" step="1"></label>
           <label>Crop width<input type="number" id="cropW" step="1" min="20"></label>
           <label>Crop height<input type="number" id="cropH" disabled></label>
         </div>
-        <p class="hint">Drag inside the box to move the crop, outside it to move the photo. Drag a corner, scroll or pinch to zoom.</p>
-      </section>
+      </details>
+      <button class="btn sm soft block" id="resetBtn" type="button" data-need>Reset changes</button>
+    </div>
 
-      <section data-for="adjust" hidden>
-        <label class="slider">Brightness <output></output><input type="range" id="brightness" min="-100" max="100" value="0" data-need></label>
-        <label class="slider">Contrast <output></output><input type="range" id="contrast" min="-100" max="100" value="0" data-need></label>
-        <label class="slider">Saturation <output></output><input type="range" id="saturation" min="-100" max="100" value="0" data-need></label>
-        <label class="slider">Sharpness <output></output><input type="range" id="sharpness" min="0" max="100" value="0" data-need></label>
-        <div class="btns four">
-          <button class="btn sm ghost" id="rotL" type="button" data-need title="Rotate left">⟲ Left</button>
-          <button class="btn sm ghost" id="rotR" type="button" data-need title="Rotate right">⟳ Right</button>
-          <button class="btn sm ghost" id="flipH" type="button" data-need title="Flip horizontal">⇋ Flip</button>
-          <button class="btn sm ghost" id="flipV" type="button" data-need title="Flip vertical">⇅ Flip</button>
-        </div>
-        <label class="slider">Straighten <output></output><input type="range" id="straighten" min="-15" max="15" step="0.5" value="0" data-need></label>
-        <button class="btn sm soft block" id="resetBtn" type="button" data-need>Reset all adjustments</button>
-      </section>
-
-      <section data-for="bg" hidden>
-        <h2>Background</h2>
-        <button class="btn sm block" id="bgRemove" type="button" data-need>Remove background</button>
-        <p class="hint" id="bgStatus">Runs on this device. First use downloads about 25 MB.</p>
-        <label class="slider" id="edgeRow" hidden>Edge trim <output></output><input type="range" id="edge" min="-50" max="50" value="0"></label>
-        <div class="swatches" id="swatches">
-          <button type="button" data-color="#ffffff" style="--c:#ffffff" title="White"></button>
-          <button type="button" data-color="#cfe8ff" style="--c:#cfe8ff" title="Light blue"></button>
-          <button type="button" data-color="#e5e7eb" style="--c:#e5e7eb" title="Light grey"></button>
-          <label title="Custom colour"><input type="color" id="bgCustom" value="#ffffff"></label>
-        </div>
-        <p class="hint">The colour replaces the background only after removal. Otherwise it fills transparent or empty areas.</p>
-      </section>
-
-      <section data-for="paper" hidden>
-        <h2>4 × 6 inch paper, 300 DPI</h2>
-        <div class="seg" id="modeSeg">
-          <button type="button" data-mode="auto" class="active">Automatic</button>
-          <button type="button" data-mode="manual">Manual</button>
-          <button type="button" data-mode="custom">Copies</button>
-        </div>
-        <label id="countRow" hidden>Number of copies<input type="number" id="count" min="1" value="4"></label>
-        <p class="hint" id="layoutInfo"></p>
-        <label>Orientation<select id="orient"><option value="landscape">Landscape (6 × 4)</option><option value="portrait">Portrait (4 × 6)</option></select></label>
+    <div class="pbody" data-show="3">
+      <h2>How many photos?</h2>
+      <div class="seg" id="modeSeg">
+        <button type="button" data-mode="auto" class="active">Full sheet</button>
+        <button type="button" data-mode="custom">Choose number</button>
+        <button type="button" data-mode="manual">Move myself</button>
+      </div>
+      <label id="countRow" hidden>Number of photos<input type="number" id="count" min="1" value="4"></label>
+      <p class="hint" id="layoutInfo"></p>
+      <label>Paper direction<select id="orient"><option value="landscape">Landscape (6 × 4)</option><option value="portrait">Portrait (4 × 6)</option></select></label>
+      <details>
+        <summary>Spacing and cutting lines</summary>
         <div class="trio two">
           <label>Spacing (mm)<input type="number" id="gap" min="0" max="10" step="0.5" value="2"></label>
           <label>Margin (mm)<input type="number" id="margin" min="0" max="10" step="0.5" value="1.5"></label>
         </div>
-        <label class="check"><input type="checkbox" id="guides" checked> Cutting guides</label>
-      </section>
+        <label class="check"><input type="checkbox" id="guides" checked> Cutting lines</label>
+      </details>
     </div>
   </aside>
 
-  <!-- CENTRE: crop editor / large paper view -->
+  <!-- CENTRE: upload / editor / sheet preview -->
   <div class="center">
-    <div class="tabs">
-      <button type="button" data-tab="crop" class="active">1. Crop photo</button>
-      <button type="button" data-tab="paper">2. Paper layout</button>
-    </div>
     <p class="err" id="error" role="alert"></p>
 
-    <div class="drop" id="drop" tabindex="0" role="button">
-      <b>Drag &amp; drop a photo here</b>
-      <span>or click to choose a JPG, PNG or WebP image</span>
+    <div class="upload" data-show="1">
+      <div class="drop" id="drop" tabindex="0" role="button">
+        <b>Upload your photo</b>
+        <span class="btn lg">Choose photo</span>
+        <span>or drag and drop it here (JPG, PNG or WebP)</span>
+        <span class="tips">✔ Face the camera  ✔ Good light  ✔ Plain background</span>
+      </div>
+      <p class="hint" id="fileInfo">The photo stays on this device. It is not uploaded to any server.</p>
+      <button class="btn lg block" id="contBtn" type="button" data-go="2" hidden>Continue →</button>
     </div>
 
-    <div id="cropPane" class="pane" hidden>
+    <div id="cropPane" class="pane" data-show="2" hidden>
+      <p class="tip">Keep the face inside the oval. Drag the box to move it, drag a corner to resize.</p>
       <div class="stage"><canvas id="stage" tabindex="0" aria-label="Crop editor. Arrow keys move the crop area."></canvas></div>
       <div class="zoombar">
         <button class="btn sm ghost" id="zoomOut" type="button" aria-label="Zoom out">−</button>
@@ -135,7 +139,8 @@
       <p class="hint" id="cropInfo"></p>
     </div>
 
-    <div id="paperPane" class="pane" hidden>
+    <div id="paperPane" class="pane" data-show="3" hidden>
+      <p class="tip">This is exactly how the 4 × 6 inch print will look.</p>
       <div class="fitbox"><canvas id="paperBig" tabindex="0" aria-label="4 by 6 inch sheet"></canvas></div>
       <div id="manualTools" hidden>
         <div class="btns">
@@ -149,26 +154,32 @@
           <label>Y mm<input type="number" id="selY" step="0.5"></label>
         </div>
       </div>
-      <p class="hint" id="paperHint">Choose “Manual” in the Paper tab to move individual photos.</p>
+      <p class="hint" id="paperHint">All good? Press <b>Print Photo</b>.</p>
     </div>
   </div>
 
-  <!-- RIGHT: previews and output buttons -->
-  <aside class="panel right">
+  <!-- RIGHT: live preview and the next action -->
+  <aside class="panel right" data-show="2 3">
     <div class="previews">
-      <h2>Print preview</h2>
-      <div class="fitbox sheetbox"><canvas id="paperSmall"></canvas></div>
-      <p class="hint" id="sheetInfo"></p>
-      <h2>Passport photo</h2>
+      <h2>Your photo</h2>
       <div class="fitbox photobox"><canvas id="photoPrev" width="413" height="531"></canvas></div>
       <p class="dims" id="dims"></p>
+      <h2 data-show="2">Print preview</h2>
+      <div class="fitbox sheetbox" data-show="2"><canvas id="paperSmall"></canvas></div>
+      <p class="hint" id="sheetInfo"></p>
     </div>
-    <div class="actionsbar">
+
+    <div class="actionsbar" data-show="2">
+      <button class="btn lg next" type="button" data-go="3">Next: Preview →</button>
+      <button class="btn sm ghost wide" type="button" data-go="1">← Back</button>
+    </div>
+    <div class="actionsbar" data-show="3">
       <button class="btn print" id="printBtn" type="button" data-sheet>Print Photo</button>
       <button class="btn sm" id="dlJpg" type="button" data-sheet>Download JPG</button>
       <button class="btn sm" id="dlPng" type="button" data-sheet>Download PNG</button>
       <button class="btn sm ghost" id="dlPhoto" type="button" data-need>Single JPG</button>
       <button class="btn sm ghost" id="dlPhotoPng" type="button" data-need>Single PNG</button>
+      <button class="btn sm ghost wide" type="button" data-go="2">← Change photo setting</button>
     </div>
   </aside>
 </main>
