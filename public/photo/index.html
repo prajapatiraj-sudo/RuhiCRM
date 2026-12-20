@@ -8,26 +8,27 @@
 <title>Ruhi Computer — Passport Photo Maker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/photo/photo.css">
-<style id="pageStyle">@page { size: 6in 4in; margin: 0; }</style>
+<style id="pageStyle">@page { size: 4in 6in; margin: 0; }</style>
 </head>
 <body class="app">
 <header class="phead">
   <span class="logo">RC</span>
   <div class="grow">
-    <h1>RUHI COMPUTER <span>Passport Photo Maker</span></h1>
-    <p>Professional Passport Photo &amp; 4×6 Print Studio</p>
+    <h1>RUHI COMPUTER <span data-i18n="pTitle">Passport Photo Maker</span></h1>
+    <p data-i18n="pSub">Professional Passport Photo &amp; 4×6 Print Studio</p>
   </div>
-  <button class="btn sm light" id="uploadTop" type="button" hidden>Change photo</button>
-  <button class="btn sm outline" id="removeBtn" type="button" hidden>Remove</button>
-  <a class="btn sm outline" href="/">←<span class="back"> Services</span></a>
+  <span id="langSlot"></span>
+  <button class="btn sm light" id="uploadTop" type="button" data-i18n="pChange" hidden>Change photo</button>
+  <button class="btn sm outline" id="removeBtn" type="button" data-i18n="pRemove" hidden>Remove</button>
+  <a class="btn sm outline" href="/">←<span class="back" data-i18n="pServices">Services</span></a>
 </header>
 <nav class="steps" aria-label="Steps">
-  <button type="button" data-go="1"><b>1</b><span>Upload photo</span></button>
-  <button type="button" data-go="2" data-need><b>2</b><span>Set photo</span></button>
-  <button type="button" data-go="3" data-need><b>3</b><span>Preview &amp; print</span></button>
+  <button type="button" data-go="1"><b>1</b><span data-i18n="pStep1">Upload photo</span></button>
+  <button type="button" data-go="2" data-need><b>2</b><span data-i18n="pStep2">Set photo</span></button>
+  <button type="button" data-go="3" data-need><b>3</b><span data-i18n="pStep3">Preview &amp; print</span></button>
 </nav>
 <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
 
@@ -35,36 +36,36 @@
   <!-- LEFT: the controls for the current step -->
   <aside class="panel left" data-show="2 3">
     <div class="pbody" data-show="2">
-      <h2>Photo size</h2>
+      <h2 data-i18n="pSize">Photo size</h2>
       <select id="sizeSel" aria-label="Photo size">
-        <option value="in35">Indian passport — 35 × 45 mm</option>
-        <option value="std2">Standard passport — 2 × 2 inch</option>
-        <option value="custom">Custom size</option>
+        <option value="in35" data-i18n="pSizeIn">Indian passport — 35 × 45 mm</option>
+        <option value="std2" data-i18n="pSizeStd">Standard passport — 2 × 2 inch</option>
+        <option value="custom" data-i18n="pSizeCustom">Custom size</option>
       </select>
       <div id="customSize" hidden>
         <div class="trio">
-          <label>Width<input id="cw" type="number" min="0" step="any"></label>
-          <label>Height<input id="ch" type="number" min="0" step="any"></label>
-          <label>Unit<select id="unit"><option value="mm">mm</option><option value="in">inch</option><option value="px">px</option></select></label>
+          <label><span data-i18n="pWidth">Width</span><input id="cw" type="number" min="0" step="any"></label>
+          <label><span data-i18n="pHeight">Height</span><input id="ch" type="number" min="0" step="any"></label>
+          <label><span data-i18n="pUnit">Unit</span><select id="unit"><option value="mm">mm</option><option value="in" data-i18n="pInch">inch</option><option value="px">px</option></select></label>
         </div>
         <p class="err" id="sizeErr"></p>
       </div>
 
-      <h2>Straighten the face</h2>
+      <h2 data-i18n="pStraight">Straighten the face</h2>
       <div class="btns two">
-        <button class="btn sm ghost" id="rotL" type="button" data-need>⟲ Turn left</button>
-        <button class="btn sm ghost" id="rotR" type="button" data-need>⟳ Turn right</button>
+        <button class="btn sm ghost" id="rotL" data-i18n="pTurnL" type="button" data-need>⟲ Turn left</button>
+        <button class="btn sm ghost" id="rotR" data-i18n="pTurnR" type="button" data-need>⟳ Turn right</button>
       </div>
-      <label class="slider">Tilt <output></output><input type="range" id="straighten" min="-15" max="15" step="0.5" value="0" data-need></label>
+      <label class="slider"><span data-i18n="pTilt">Tilt</span> <output></output><input type="range" id="straighten" min="-15" max="15" step="0.5" value="0" data-need></label>
 
-      <h2>Light</h2>
-      <label class="slider">Brightness <output></output><input type="range" id="brightness" min="-100" max="100" value="0" data-need></label>
-      <label class="slider">Contrast <output></output><input type="range" id="contrast" min="-100" max="100" value="0" data-need></label>
+      <h2 data-i18n="pLight">Light</h2>
+      <label class="slider"><span data-i18n="pBright">Brightness</span> <output></output><input type="range" id="brightness" min="-100" max="100" value="0" data-need></label>
+      <label class="slider"><span data-i18n="pContrast">Contrast</span> <output></output><input type="range" id="contrast" min="-100" max="100" value="0" data-need></label>
 
-      <h2>Background</h2>
-      <button class="btn sm block" id="bgRemove" type="button" data-need>Remove background</button>
-      <p class="hint" id="bgStatus">First use downloads about 25 MB.</p>
-      <label class="slider" id="edgeRow" hidden>Edge trim <output></output><input type="range" id="edge" min="-50" max="50" value="0"></label>
+      <h2 data-i18n="pBg">Background</h2>
+      <button class="btn sm block" id="bgRemove" data-msg="pBgRemove" type="button" data-need>Remove background</button>
+      <p class="hint" id="bgStatus" data-msg="pBgFirst">First use downloads about 25 MB.</p>
+      <label class="slider" id="edgeRow" hidden><span data-i18n="pEdge">Edge trim</span> <output></output><input type="range" id="edge" min="-50" max="50" value="0"></label>
       <div class="swatches" id="swatches" title="Background colour (replaces the background after it is removed)">
         <button type="button" data-color="#ffffff" style="--c:#ffffff" title="White"></button>
         <button type="button" data-color="#cfe8ff" style="--c:#cfe8ff" title="Light blue"></button>
@@ -73,40 +74,40 @@
       </div>
 
       <details>
-        <summary>More options</summary>
-        <label class="slider">Saturation <output></output><input type="range" id="saturation" min="-100" max="100" value="0" data-need></label>
-        <label class="slider">Sharpness <output></output><input type="range" id="sharpness" min="0" max="100" value="0" data-need></label>
+        <summary data-i18n="pMore">More options</summary>
+        <label class="slider"><span data-i18n="pSat">Saturation</span> <output></output><input type="range" id="saturation" min="-100" max="100" value="0" data-need></label>
+        <label class="slider"><span data-i18n="pSharp">Sharpness</span> <output></output><input type="range" id="sharpness" min="0" max="100" value="0" data-need></label>
         <div class="btns two">
-          <button class="btn sm ghost" id="flipH" type="button" data-need>⇋ Flip sideways</button>
-          <button class="btn sm ghost" id="flipV" type="button" data-need>⇅ Flip upside</button>
+          <button class="btn sm ghost" id="flipH" data-i18n="pFlipH" type="button" data-need>⇋ Flip sideways</button>
+          <button class="btn sm ghost" id="flipV" data-i18n="pFlipV" type="button" data-need>⇅ Flip upside</button>
         </div>
         <div class="cropnums">
-          <label>Crop X<input type="number" id="cropX" step="1"></label>
-          <label>Crop Y<input type="number" id="cropY" step="1"></label>
-          <label>Crop width<input type="number" id="cropW" step="1" min="20"></label>
-          <label>Crop height<input type="number" id="cropH" disabled></label>
+          <label><span data-i18n="pCropX">Crop X</span><input type="number" id="cropX" step="1"></label>
+          <label><span data-i18n="pCropY">Crop Y</span><input type="number" id="cropY" step="1"></label>
+          <label><span data-i18n="pCropW">Crop width</span><input type="number" id="cropW" step="1" min="20"></label>
+          <label><span data-i18n="pCropH">Crop height</span><input type="number" id="cropH" disabled></label>
         </div>
       </details>
-      <button class="btn sm soft block" id="resetBtn" type="button" data-need>Reset changes</button>
+      <button class="btn sm soft block" id="resetBtn" data-i18n="pReset" type="button" data-need>Reset changes</button>
     </div>
 
     <div class="pbody" data-show="3">
-      <h2>How many photos?</h2>
+      <h2 data-i18n="pHowMany">How many photos?</h2>
       <div class="seg" id="modeSeg">
-        <button type="button" data-mode="auto" class="active">Full sheet</button>
-        <button type="button" data-mode="custom">Choose number</button>
-        <button type="button" data-mode="manual">Move myself</button>
+        <button type="button" data-mode="auto" data-i18n="pFull" class="active">Full sheet</button>
+        <button type="button" data-mode="custom" data-i18n="pChoose">Choose number</button>
+        <button type="button" data-mode="manual" data-i18n="pMove">Move myself</button>
       </div>
-      <label id="countRow" hidden>Number of photos<input type="number" id="count" min="1" value="4"></label>
+      <label id="countRow" hidden><span data-i18n="pCount">Number of photos</span><input type="number" id="count" min="1" value="4"></label>
       <p class="hint" id="layoutInfo"></p>
-      <label>Paper direction<select id="orient"><option value="landscape">Landscape (6 × 4)</option><option value="portrait">Portrait (4 × 6)</option></select></label>
+      <label><span data-i18n="pDirection">Page direction</span><select id="orient"><option value="portrait" data-i18n="pPortrait" selected>Portrait (4 × 6)</option><option value="landscape" data-i18n="pLandscape">Landscape (6 × 4)</option></select></label>
       <details>
-        <summary>Spacing and cutting lines</summary>
+        <summary data-i18n="pSpacingHead">Spacing and cutting lines</summary>
         <div class="trio two">
-          <label>Spacing (mm)<input type="number" id="gap" min="0" max="10" step="0.5" value="2"></label>
-          <label>Margin (mm)<input type="number" id="margin" min="0" max="10" step="0.5" value="1.5"></label>
+          <label><span data-i18n="pSpacing">Spacing (mm)</span><input type="number" id="gap" min="0" max="10" step="0.5" value="2"></label>
+          <label><span data-i18n="pMargin">Margin (mm)</span><input type="number" id="margin" min="0" max="10" step="0.5" value="1.5"></label>
         </div>
-        <label class="check"><input type="checkbox" id="guides" checked> Cutting lines</label>
+        <label class="check"><input type="checkbox" id="guides" checked> <span data-i18n="pGuides">Cutting lines</span></label>
       </details>
     </div>
   </aside>
@@ -117,87 +118,90 @@
 
     <div class="upload" data-show="1">
       <div class="drop" id="drop" tabindex="0" role="button">
-        <b>Upload your photo</b>
-        <span class="btn lg">Choose photo</span>
-        <span>or drag and drop it here (JPG, PNG or WebP)</span>
-        <span class="tips">✔ Face the camera  ✔ Good light  ✔ Plain background</span>
+        <b data-i18n="pUpload">Upload your photo</b>
+        <span class="btn lg" data-i18n="pChoosePhoto">Choose photo</span>
+        <span data-i18n="pOrDrop">or drag and drop it here (JPG, PNG or WebP)</span>
+        <span class="tips" data-i18n="pTips">✔ Face the camera  ✔ Good light  ✔ Plain background</span>
       </div>
-      <p class="hint" id="fileInfo">The photo stays on this device. It is not uploaded to any server.</p>
-      <button class="btn lg block" id="contBtn" type="button" data-go="2" hidden>Continue →</button>
+      <p class="hint" id="fileInfo" data-msg="pPrivate">The photo stays on this device. It is not uploaded to any server.</p>
+      <button class="btn lg block" id="contBtn" data-i18n="pContinue" type="button" data-go="2" hidden>Continue →</button>
     </div>
 
     <div id="cropPane" class="pane" data-show="2" hidden>
-      <p class="tip">Keep the face inside the oval. Drag the box to move it, drag a corner to resize.</p>
+      <p class="tip" data-i18n="pTipCrop">Keep the face inside the oval. Drag the box to move it, drag a corner to resize.</p>
       <div class="stage"><canvas id="stage" tabindex="0" aria-label="Crop editor. Arrow keys move the crop area."></canvas></div>
       <div class="zoombar">
         <button class="btn sm ghost" id="zoomOut" type="button" aria-label="Zoom out">−</button>
         <input type="range" id="zoom" min="0" max="1000" aria-label="Zoom">
         <button class="btn sm ghost" id="zoomIn" type="button" aria-label="Zoom in">+</button>
-        <button class="btn sm ghost" id="centreBtn" type="button">Fit</button>
-        <label class="check"><input type="checkbox" id="headGuide" checked> Face guide</label>
+        <button class="btn sm ghost" id="centreBtn" data-i18n="pFit" type="button">Fit</button>
+        <label class="check"><input type="checkbox" id="headGuide" checked> <span data-i18n="pGuide">Face guide</span></label>
       </div>
       <p class="hint" id="cropInfo"></p>
     </div>
 
     <div id="paperPane" class="pane" data-show="3" hidden>
-      <p class="tip">This is exactly how the 4 × 6 inch print will look.</p>
+      <p class="tip" data-i18n="pTipSheet">This is exactly how the 4 × 6 inch print will look.</p>
       <div class="fitbox"><canvas id="paperBig" tabindex="0" aria-label="4 by 6 inch sheet"></canvas></div>
       <div id="manualTools" hidden>
         <div class="btns">
-          <button class="btn sm ghost" id="addCopy" type="button">+ Add</button>
-          <button class="btn sm ghost" id="delCopy" type="button">Remove</button>
-          <button class="btn sm ghost" id="arrange" type="button">Auto-align</button>
-          <button class="btn sm ghost" id="distH" type="button">Distribute ↔</button>
-          <button class="btn sm ghost" id="distV" type="button">Distribute ↕</button>
-          <button class="btn sm ghost" id="centreAll" type="button">Centre</button>
+          <button class="btn sm ghost" id="addCopy" data-i18n="pAdd" type="button">+ Add</button>
+          <button class="btn sm ghost" id="delCopy" data-i18n="pDel" type="button">Remove</button>
+          <button class="btn sm ghost" id="arrange" data-i18n="pAlign" type="button">Auto-align</button>
+          <button class="btn sm ghost" id="distH" data-i18n="pDistH" type="button">Distribute ↔</button>
+          <button class="btn sm ghost" id="distV" data-i18n="pDistV" type="button">Distribute ↕</button>
+          <button class="btn sm ghost" id="centreAll" data-i18n="pCentre" type="button">Centre</button>
           <label>X mm<input type="number" id="selX" step="0.5"></label>
           <label>Y mm<input type="number" id="selY" step="0.5"></label>
         </div>
       </div>
-      <p class="hint" id="paperHint">All good? Press <b>Print Photo</b>.</p>
+      <p class="notice" id="orientNote"></p>
     </div>
   </div>
 
   <!-- RIGHT: live preview and the next action -->
   <aside class="panel right" data-show="2 3">
     <div class="previews">
-      <h2>Your photo</h2>
+      <h2 data-i18n="pYourPhoto">Your photo</h2>
       <div class="fitbox photobox"><canvas id="photoPrev" width="413" height="531"></canvas></div>
       <p class="dims" id="dims"></p>
-      <h2 data-show="2">Print preview</h2>
+      <h2 data-show="2" data-i18n="pPreview">Print preview</h2>
       <div class="fitbox sheetbox" data-show="2"><canvas id="paperSmall"></canvas></div>
       <p class="hint" id="sheetInfo"></p>
     </div>
 
     <div class="actionsbar" data-show="2">
-      <button class="btn lg next" type="button" data-go="3">Next: Preview →</button>
-      <button class="btn sm ghost wide" type="button" data-go="1">← Back</button>
+      <button class="btn lg next" type="button" data-go="3" data-i18n="pNext">Next: Preview →</button>
+      <button class="btn sm ghost wide" type="button" data-go="1" data-i18n="pBack">← Back</button>
     </div>
     <div class="actionsbar" data-show="3">
-      <button class="btn print" id="printBtn" type="button" data-sheet>Print Photo</button>
-      <button class="btn sm" id="dlJpg" type="button" data-sheet>Download JPG</button>
-      <button class="btn sm" id="dlPng" type="button" data-sheet>Download PNG</button>
-      <button class="btn sm ghost" id="dlPhoto" type="button" data-need>Single JPG</button>
-      <button class="btn sm ghost" id="dlPhotoPng" type="button" data-need>Single PNG</button>
-      <button class="btn sm ghost wide" type="button" data-go="2">← Change photo setting</button>
+      <button class="btn print" id="printBtn" data-i18n="pPrint" type="button" data-sheet>Print Photo</button>
+      <button class="btn sm" id="dlJpg" data-i18n="pDlJpg" type="button" data-sheet>Download JPG</button>
+      <button class="btn sm" id="dlPng" data-i18n="pDlPng" type="button" data-sheet>Download PNG</button>
+      <button class="btn sm ghost" id="dlPhoto" data-i18n="pOneJpg" type="button" data-need>Single JPG</button>
+      <button class="btn sm ghost" id="dlPhotoPng" data-i18n="pOnePng" type="button" data-need>Single PNG</button>
+      <button class="btn sm ghost wide" type="button" data-go="2" data-i18n="pChangeSetting">← Change photo setting</button>
     </div>
   </aside>
 </main>
 
 <dialog id="printDlg">
   <div class="dlg">
-    <h2>Print preview</h2>
+    <h2 data-i18n="pPreview">Print preview</h2>
+    <p class="notice" id="printNote"></p>
     <img id="printThumb" alt="4 × 6 sheet">
-    <p class="hint">In the print window choose paper size <b>4 × 6 inch (10 × 15 cm)</b>, <b>Margins: None</b> and <b>Scale: 100</b>. Do not use “Fit to page”, or the photo size will change.</p>
+    <p class="hint" id="printHelp"></p>
     <div class="actions">
-      <button class="btn ghost" type="button" id="printCancel">Cancel</button>
-      <button class="btn" type="button" id="printNow">Print now</button>
+      <button class="btn ghost" type="button" id="printCancel" data-i18n="pCancel">Cancel</button>
+      <button class="btn" type="button" id="printNow" data-i18n="pPrintNow">Print now</button>
     </div>
   </div>
 </dialog>
 
 <div id="printArea"><img id="printImg" alt=""></div>
 
+<script src="/i18n.js"></script>
+<script src="/photo/lang.js"></script>
 <script src="/photo/core.js"></script>
 <script src="/photo/app.js"></script>
 </body>

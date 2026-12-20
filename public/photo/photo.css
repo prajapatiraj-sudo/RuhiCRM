@@ -108,6 +108,9 @@ input[type=range] { width: 100%; margin: 3px 0; padding: 0; border: 0; backgroun
 details { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
 summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand); }
 .actionsbar .next, .actionsbar .wide { grid-column: 1 / -1; }
+.notice { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; border: 1px solid #f59e0b; background: #fff7e6; color: #7c4a03; font-size: 13.5px; text-align: center; flex: none; }
+.phead .lang-switch { flex: none; }
+.phead .lang-switch button { padding: 4px 9px; font-size: 12px; }
 
 @media (max-width: 1150px) {
   .studio { grid-template-columns: 260px minmax(0, 1fr) 210px; gap: 8px; padding: 8px; }
@@ -117,9 +120,11 @@ summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand
 /* Phones and small tablets: photo on top, controls below, next button at the bottom — still one screen */
 @media (max-width: 820px) {
   .phead { gap: 6px; padding: 6px 8px; }
-  .phead .logo, .phead p, .phead h1 span, .phead .back { display: none; }
-  .phead h1 { font-size: 13px; }
-  .phead .btn { padding: 6px 9px; font-size: 12px; }
+  .phead .logo, .phead p, .phead h1, .phead .back { display: none; }
+  .phead .btn { padding: 6px 8px; font-size: 11.5px; }
+  .phead .lang-switch button { padding: 3px 6px; font-size: 11px; }
+  .steps button:not(.active) span { display: none; }
+  .notice { font-size: 12px; padding: 5px 8px; margin-top: 5px; }
   .steps { gap: 2px; padding: 4px; }
   .steps button { padding: 3px 8px 3px 3px; font-size: 12px; gap: 5px; }
   .steps button b { width: 22px; height: 22px; font-size: 11px; }
@@ -146,7 +151,7 @@ summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand
   .actionsbar .btn.print { font-size: 12.5px; padding: 7px 2px; }
   .zoombar { margin-top: 5px; }
   .tip { font-size: 11.5px; }
-  #cropInfo, #paperHint { display: none; }
+  #cropInfo { display: none; }
   #cropInfo:has(.warn) { display: block; }
 }
 

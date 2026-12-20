@@ -30,7 +30,12 @@ const aspect = () => size.w / size.h;
 const rad = () => ((edit.angle + edit.straighten) * Math.PI) / 180;
 const paper = () => Core.PAPER[$("#orient").value];
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const showError = (msg) => ($("#error").textContent = msg || "");
+// Show a translated message and remember its key, so it changes with the language
+function say(el, key, vars) {
+  el.dataset.msg = key || ""; el.msgVars = vars;
+  el.textContent = key ? t(key, vars) : "";
+}
+const showError = (key) => say($("#error"), key);
 
 // Size of the rotated image's bounding box
 function bounds() {
@@ -169,23 +174,27 @@ function updateTexts() {
   $("#dims").textContent = `${+size.w.toFixed(1)} × ${+size.h.toFixed(1)} mm · ${w} × ${h} px`;
   const p = paper(), info = $("#layoutInfo");
   if (!layout.count) {
-    info.innerHTML = `<span class="warn">This photo size does not fit on 4 × 6 inch paper.</span>`;
+    info.innerHTML = `<span class="warn">${t("pNoRoom")}</span>`;
   } else {
     const reduced = layout.gap < gapPx() || layout.margin < marginPx();
-    info.textContent = `Maximum ${layout.count} copies (${layout.cols} × ${layout.rows}${layout.rotated ? ", photos turned sideways" : ""})` +
-      (reduced ? `. Spacing reduced to ${+Core.pxToMm(layout.gap).toFixed(1)} mm and margin to ${+Core.pxToMm(layout.margin).toFixed(1)} mm to fit them all.` : ".");
+    info.textContent = t("pMax", { n: layout.count, c: layout.cols, r: layout.rows }) + (layout.rotated ? t("pSideways") : "") +
+      (reduced ? t("pReduced", { g: +Core.pxToMm(layout.gap).toFixed(1), m: +Core.pxToMm(layout.margin).toFixed(1) }) : "") + ".";
   }
   const overlap = mode === "manual" && anyOverlap();
-  $("#sheetInfo").innerHTML = `${items.length} photo${items.length === 1 ? "" : "s"} · ${p.w} × ${p.h} px · ${p.w / 300} × ${p.h / 300} inch` +
-    (overlap ? ` <span class="warn">· Some photos overlap</span>` : "");
+  $("#sheetInfo").innerHTML = t("pSheet", { n: items.length, w: p.w, h: p.h, wi: p.w / 300, hi: p.h / 300 }) +
+    (overlap ? ` <span class="warn">· ${t("pOverlap")}</span>` : "");
+  // Tell the user which way to set the page before printing
+  const dir = $("#orient").value === "portrait" ? "Portrait" : "Landscape";
+  $("#orientNote").innerHTML = $("#printNote").innerHTML = t("pSetPage", { dir });
+  $("#printHelp").innerHTML = t("pPrintHelp", { dir });
   if (img) {
     const ch = crop.w / aspect();
     for (const [id, v] of [["#cropX", crop.cx - crop.w / 2], ["#cropY", crop.cy - ch / 2], ["#cropW", crop.w], ["#cropH", ch]]) {
       if (document.activeElement !== $(id)) $(id).value = Math.round(v);
     }
     const dpi = Math.round(crop.w / (size.w / 25.4));
-    $("#cropInfo").innerHTML = `Crop ${Math.round(crop.w)} × ${Math.round(ch)} px of the original → prints at ${+size.w.toFixed(1)} × ${+size.h.toFixed(1)} mm.` +
-      (dpi < 200 ? ` <span class="warn">Low resolution (${dpi} DPI) — the print may look blurry.</span>` : "");
+    $("#cropInfo").innerHTML = t("pCrop", { w: Math.round(crop.w), h: Math.round(ch), pw: +size.w.toFixed(1), ph: +size.h.toFixed(1) }) +
+      (dpi < 200 ? ` <span class="warn">${t("pLowRes", { dpi })}</span>` : "");
     $("#zoom").value = Math.round(zoomToSlider(crop.w));
   }
   $$("[data-need]").forEach((b) => (b.disabled = !img));
@@ -399,17 +408,18 @@ window.addEventListener("drop", (e) => {
 
 async function loadFile(file) {
   showError("");
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return showError("Please choose a JPG, PNG or WebP image.");
-  if (file.size > MAX_BYTES) return showError("This image is larger than 40 MB. Please choose a smaller one.");
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return showError("pErrType");
+  if (file.size > MAX_BYTES) return showError("pErrBig");
   const id = ++loadId, url = URL.createObjectURL(file), next = new Image();
   next.src = url;
   try { await next.decode(); }
-  catch { URL.revokeObjectURL(url); return showError("This file could not be read. It may be damaged."); }
+  catch { URL.revokeObjectURL(url); return showError("pErrRead"); }
   if (id !== loadId) return URL.revokeObjectURL(url);
-  if (next.naturalWidth * next.naturalHeight > MAX_PIXELS) { URL.revokeObjectURL(url); return showError("This image has too many pixels (over 60 megapixels)."); }
-  if (Math.min(next.naturalWidth, next.naturalHeight) < 100) { URL.revokeObjectURL(url); return showError("This image is too small to print (less than 100 px)."); }
+  if (next.naturalWidth * next.naturalHeight > MAX_PIXELS) { URL.revokeObjectURL(url); return showError("pErrPixels"); }
+  if (Math.min(next.naturalWidth, next.naturalHeight) < 100) { URL.revokeObjectURL(url); return showError("pErrSmall"); }
   clearPhoto();
   img = next;
+  say($("#fileInfo"), "");
   $("#fileInfo").textContent = `${file.name} · ${img.naturalWidth} × ${img.naturalHeight} px`;
   setStep(2);
   resetCrop();
@@ -423,15 +433,15 @@ function clearPhoto() {
   selected = -1;
   syncSliders();
   $("#edgeRow").hidden = true;
-  $("#bgRemove").textContent = "Remove background";
-  $("#bgStatus").textContent = "First use downloads about 25 MB.";
+  say($("#bgRemove"), "pBgRemove");
+  say($("#bgStatus"), "pBgFirst");
   $("#bgStatus").classList.remove("busy");
 }
 $("#removeBtn").onclick = () => {
   loadId++;
   clearPhoto();
   if (mode === "manual") setMode("auto");
-  $("#fileInfo").textContent = "The photo stays on this device. It is not uploaded to any server.";
+  say($("#fileInfo"), "pPrivate");
   for (const id of ["#photoPrev"]) $(id).getContext("2d").clearRect(0, 0, $(id).width, $(id).height);
   setStep(1); update();
 };
@@ -509,17 +519,17 @@ $("#bgRemove").onclick = async () => {
   if (!img) return;
   const btn = $("#bgRemove"), status = $("#bgStatus");
   if (cutout) { // restore
-    cutout = null; $("#edgeRow").hidden = true; btn.textContent = "Remove background";
-    status.textContent = "Original background restored."; return update("adjust");
+    cutout = null; $("#edgeRow").hidden = true; say(btn, "pBgRemove");
+    say(status, "pBgRestored"); return update("adjust");
   }
   const current = img;
-  btn.disabled = true; btn.textContent = "Working…";
-  status.textContent = "Please wait, loading…";
+  btn.disabled = true; say(btn, "pWorking");
+  say(status, "pBgLoading");
   status.classList.add("busy");
   try {
     if (!mask) {
       const seg = await loadSegmenter();
-      status.textContent = "Finding the person in the photo…";
+      say(status, "pBgFinding");
       await new Promise((ok) => setTimeout(ok, 30)); // let the message paint
       const k = Math.min(1, 1024 / Math.max(current.naturalWidth, current.naturalHeight));
       const input = canvasOf(Math.round(current.naturalWidth * k), Math.round(current.naturalHeight * k));
@@ -534,17 +544,15 @@ $("#bgRemove").onclick = async () => {
     }
     if (current !== img) return;
     buildCutout();
-    btn.textContent = "Restore original background";
+    say(btn, "pBgRestore");
     $("#edgeRow").hidden = false;
-    status.textContent = "Background removed. Check hair and shoulders before printing.";
+    say(status, "pBgDone");
     update("adjust");
   } catch (e) {
     console.error(e);
     if (current !== img) return;
-    btn.textContent = "Remove background";
-    status.textContent = e.message === "no-person"
-      ? "No person was found in this photo, so the background was not removed."
-      : "Background removal could not be loaded. Check the internet connection and try again.";
+    say(btn, "pBgRemove");
+    say(status, e.message === "no-person" ? "pBgNoPerson" : "pBgFail");
   } finally { btn.disabled = !img; }
 };
 
@@ -589,13 +597,13 @@ function readCustom() {
   const unit = $("#unit").value;
   const w = Core.toMm(Number($("#cw").value), unit), h = Core.toMm(Number($("#ch").value), unit);
   const ok = [w, h].every((v) => v >= 10 && v <= 152.4);
-  $("#sizeErr").textContent = ok ? "" : "Width and height must each be between 10 mm and 152 mm (6 inch).";
+  say($("#sizeErr"), ok ? "" : "pErrCustom");
   if (ok) applySize(w, h);
 }
 function fillCustom() {
   const unit = $("#unit").value;
   $("#cw").value = Core.fromMm(size.w, unit); $("#ch").value = Core.fromMm(size.h, unit);
-  $("#sizeErr").textContent = "";
+  say($("#sizeErr"), "");
 }
 $("#sizeSel").onchange = (e) => {
   size.key = e.target.value;
@@ -627,7 +635,6 @@ function setMode(next) {
   $$("#modeSeg button").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
   $("#countRow").hidden = mode !== "custom";
   $("#manualTools").hidden = mode !== "manual";
-  $("#paperHint").hidden = mode === "manual";
   if (mode === "custom") { computeLayout(); $("#count").value = clamp(had || layout.count, 1, layout.count || 1); }
   if (mode === "manual") { setStep(3); if (!had) resetManual(); }
   selected = -1;
@@ -711,7 +718,7 @@ for (const [id, key] of [["#selX", "x"], ["#selY", "y"]]) {
 $("#addCopy").onclick = () => {
   if (!layout.count) return;
   const free = Core.positions(paper(), layout, layout.count).find((s) => !items.some((o) => Math.abs(o.x - s.x) < layout.w && Math.abs(o.y - s.y) < layout.h));
-  if (!free) return showError("No free space on the sheet. Remove or move a photo first.");
+  if (!free) return showError("pErrNoSpace");
   showError(""); items.push(free); selected = items.length - 1; update();
 };
 $("#delCopy").onclick = () => { if (items[selected]) { items.splice(selected, 1); selected = -1; update(); } };
@@ -734,7 +741,7 @@ function distribute(move) {
   move();
   const clash = anyOverlap();
   if (clash) items = before;
-  showError(clash ? "These photos cannot be spread out without overlapping. Use “Auto-align grid” instead." : "");
+  showError(clash ? "pErrSpread" : "");
   update();
 }
 $("#distH").onclick = () => distribute(() => {
@@ -772,7 +779,7 @@ async function download(canvas, type, name) {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     showError("");
-  } catch (e) { console.error(e); showError("The image could not be saved. Try a smaller photo."); }
+  } catch (e) { console.error(e); showError("pErrSave"); }
 }
 const stamp = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
 const photoName = () => `ruhi-passport-${Math.round(size.w)}x${Math.round(size.h)}mm-${stamp()}`;
@@ -802,6 +809,12 @@ $("#printNow").onclick = async () => {
 window.addEventListener("beforeprint", () => { if (img && !$("#printImg").src) $("#printImg").src = sheet.toDataURL("image/png"); });
 window.addEventListener("afterprint", () => $("#printImg").removeAttribute("src"));
 
+// Language switch (shared with the customer portal)
+$("#langSlot").innerHTML = langSwitchHTML();
+bindLangSwitch(() => {
+  $$("[data-msg]").forEach((el) => { if (el.dataset.msg) el.textContent = t(el.dataset.msg, el.msgVars); });
+  update();
+});
 new ResizeObserver(() => { if (img && !$("#cropPane").hidden) { fitView(); drawStage(); } }).observe($(".stage"));
 setPageSize();
 setBg(bgColor);
