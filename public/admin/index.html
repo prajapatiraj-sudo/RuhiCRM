@@ -99,6 +99,7 @@
         <div class="whoami small"></div>
         <span class="ls"></span>
         <a href="/" target="_blank" class="muted"><span data-i18n="customerPortal"></span></a>
+        <a href="/photo/" target="_blank" class="muted"><span data-i18n="photoMaker"></span></a>
         <button class="btn ghost sm" onclick="logout()"><span data-i18n="logout"></span></button>
       </div>
     </aside>
@@ -182,6 +183,8 @@ function drawNav() {
     nav.querySelectorAll("button").forEach((b) => (b.onclick = () => { view = b.dataset.view; render(); window.scrollTo(0, 0); }));
   });
   $("#mLogout").innerHTML = icon("logout");
+  // Phones have no sidebar, so the photo tool is also the last item of the top menu
+  $(".mobilebar .navlist").insertAdjacentHTML("beforeend", `<a class="btn ghost sm" href="/photo/" target="_blank">${icon("camera", "sm")} ${esc(t("photoMaker"))}</a>`);
   const cur = VIEWS.find((x) => x[0] === view);
   $("#pageTitle").textContent = t(cur[2]);
   const newReq = `<a class="btn sm" href="/">${icon("plus", "sm")} ${esc(t("newRequestShop"))}</a>`;

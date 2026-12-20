@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d4ed8">
+<title>Ruhi Computer — Passport Photo Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/photo/photo.css">
+<style id="pageStyle">@page { size: 6in 4in; margin: 0; }</style>
+</head>
+<body>
+<header class="phead">
+  <span class="logo">RC</span>
+  <div class="grow">
+    <h1>RUHI COMPUTER <span>Passport Photo Maker</span></h1>
+    <p>Professional Passport Photo &amp; 4×6 Print Studio</p>
+  </div>
+  <button class="btn sm light" id="uploadTop" type="button">Upload Photo</button>
+  <a class="btn sm outline" href="/admin/">← CRM</a>
+</header>
+<input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+
+<main class="studio">
+  <!-- LEFT: editing controls -->
+  <aside class="panel left">
+    <section>
+      <h2>Photo</h2>
+      <div class="btns">
+        <button class="btn sm" id="uploadBtn" type="button">Upload Photo</button>
+        <button class="btn sm ghost" id="removeBtn" type="button" data-need>Remove</button>
+      </div>
+      <p class="hint" id="fileInfo">JPG, PNG or WebP. The photo stays on this device.</p>
+    </section>
+
+    <section>
+      <h2>Passport size</h2>
+      <select id="sizeSel">
+        <option value="in35">Indian passport — 35 × 45 mm</option>
+        <option value="std2">Standard passport — 2 × 2 inch</option>
+        <option value="custom">Custom size</option>
+      </select>
+      <div id="customSize" hidden>
+        <div class="trio">
+          <label>Width<input id="cw" type="number" min="0" step="any"></label>
+          <label>Height<input id="ch" type="number" min="0" step="any"></label>
+          <label>Unit<select id="unit"><option value="mm">mm</option><option value="in">inch</option><option value="px">px</option></select></label>
+        </div>
+        <p class="err" id="sizeErr"></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Adjust</h2>
+      <label class="slider">Brightness <output></output><input type="range" id="brightness" min="-100" max="100" value="0" data-need></label>
+      <label class="slider">Contrast <output></output><input type="range" id="contrast" min="-100" max="100" value="0" data-need></label>
+      <label class="slider">Saturation <output></output><input type="range" id="saturation" min="-100" max="100" value="0" data-need></label>
+      <label class="slider">Sharpness <output></output><input type="range" id="sharpness" min="0" max="100" value="0" data-need></label>
+    </section>
+
+    <section>
+      <h2>Rotate &amp; flip</h2>
+      <div class="btns two">
+        <button class="btn sm ghost" id="rotL" type="button" data-need>⟲ Left</button>
+        <button class="btn sm ghost" id="rotR" type="button" data-need>⟳ Right</button>
+        <button class="btn sm ghost" id="flipH" type="button" data-need>⇋ Flip H</button>
+        <button class="btn sm ghost" id="flipV" type="button" data-need>⇅ Flip V</button>
+      </div>
+      <label class="slider">Straighten <output></output><input type="range" id="straighten" min="-15" max="15" step="0.5" value="0" data-need></label>
+      <button class="btn sm soft block" id="resetBtn" type="button" data-need>Reset all adjustments</button>
+    </section>
+
+    <section>
+      <h2>Background</h2>
+      <button class="btn sm block" id="bgRemove" type="button" data-need>Remove background</button>
+      <p class="hint" id="bgStatus">Runs on this device. First use downloads about 25 MB.</p>
+      <label class="slider" id="edgeRow" hidden>Edge trim <output></output><input type="range" id="edge" min="-50" max="50" value="0"></label>
+      <div class="swatches" id="swatches">
+        <button type="button" data-color="#ffffff" style="--c:#ffffff" title="White"></button>
+        <button type="button" data-color="#cfe8ff" style="--c:#cfe8ff" title="Light blue"></button>
+        <button type="button" data-color="#e5e7eb" style="--c:#e5e7eb" title="Light grey"></button>
+        <label title="Custom colour"><input type="color" id="bgCustom" value="#ffffff"></label>
+      </div>
+      <p class="hint">The colour replaces the background only after removal. Otherwise it fills transparent or empty areas.</p>
+    </section>
+  </aside>
+
+  <!-- CENTRE: crop editor / large paper view -->
+  <div class="center">
+    <div class="tabs">
+      <button type="button" data-tab="crop" class="active">1. Crop photo</button>
+      <button type="button" data-tab="paper">2. Paper layout</button>
+    </div>
+    <p class="err" id="error" role="alert"></p>
+
+    <div class="drop" id="drop" tabindex="0" role="button">
+      <b>Drag &amp; drop a photo here</b>
+      <span>or click to choose a JPG, PNG or WebP image</span>
+    </div>
+
+    <div id="cropPane" hidden>
+      <div class="stage"><canvas id="stage" tabindex="0" aria-label="Crop editor. Arrow keys move the crop area."></canvas></div>
+      <div class="zoombar">
+        <button class="btn sm ghost" id="zoomOut" type="button" aria-label="Zoom out">−</button>
+        <input type="range" id="zoom" min="0" max="1000" aria-label="Zoom">
+        <button class="btn sm ghost" id="zoomIn" type="button" aria-label="Zoom in">+</button>
+        <button class="btn sm ghost" id="centreBtn" type="button">Fit</button>
+        <label class="check"><input type="checkbox" id="headGuide" checked> Face guide</label>
+      </div>
+      <p class="hint">Drag inside the box to move the crop. Drag outside it to move the photo. Drag a corner or scroll / pinch to zoom.</p>
+      <div class="cropnums">
+        <label>Crop X<input type="number" id="cropX" step="1"></label>
+        <label>Crop Y<input type="number" id="cropY" step="1"></label>
+        <label>Crop width<input type="number" id="cropW" step="1" min="20"></label>
+        <label>Crop height<input type="number" id="cropH" disabled></label>
+      </div>
+      <p class="hint" id="cropInfo"></p>
+    </div>
+
+    <div id="paperPane" hidden>
+      <div class="paperwrap"><canvas id="paperBig" tabindex="0" aria-label="4 by 6 inch sheet"></canvas></div>
+      <div id="manualTools" hidden>
+        <div class="btns">
+          <button class="btn sm ghost" id="addCopy" type="button">+ Add copy</button>
+          <button class="btn sm ghost" id="delCopy" type="button">Remove selected</button>
+          <button class="btn sm ghost" id="arrange" type="button">Auto-align grid</button>
+          <button class="btn sm ghost" id="distH" type="button">Distribute ↔</button>
+          <button class="btn sm ghost" id="distV" type="button">Distribute ↕</button>
+          <button class="btn sm ghost" id="centreAll" type="button">Centre on paper</button>
+        </div>
+        <div class="cropnums">
+          <label>Selected X (mm)<input type="number" id="selX" step="0.5"></label>
+          <label>Selected Y (mm)<input type="number" id="selY" step="0.5"></label>
+        </div>
+        <p class="hint">Drag photos to move them; they snap to each other. Arrow keys nudge the selected photo.</p>
+      </div>
+      <p class="hint" id="paperHint">Choose “Manual” on the right to move individual photos.</p>
+    </div>
+  </div>
+
+  <!-- RIGHT: paper settings + preview -->
+  <aside class="panel right">
+    <section>
+      <h2>Passport photo</h2>
+      <div class="passport"><canvas id="photoPrev" width="413" height="531"></canvas></div>
+      <p class="dims" id="dims"></p>
+    </section>
+
+    <section>
+      <h2>Layout</h2>
+      <div class="seg" id="modeSeg">
+        <button type="button" data-mode="auto" class="active">Automatic</button>
+        <button type="button" data-mode="manual">Manual</button>
+        <button type="button" data-mode="custom">Custom copies</button>
+      </div>
+      <label id="countRow" hidden>Number of copies<input type="number" id="count" min="1" value="4"></label>
+      <p class="hint" id="layoutInfo"></p>
+    </section>
+
+    <section>
+      <h2>Paper — 4 × 6 inch, 300 DPI</h2>
+      <label>Orientation<select id="orient"><option value="landscape">Landscape (6 × 4)</option><option value="portrait">Portrait (4 × 6)</option></select></label>
+      <div class="trio two">
+        <label>Spacing (mm)<input type="number" id="gap" min="0" max="10" step="0.5" value="2"></label>
+        <label>Margin (mm)<input type="number" id="margin" min="0" max="10" step="0.5" value="1.5"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="guides" checked> Cutting guides</label>
+    </section>
+
+    <section>
+      <h2>Print preview</h2>
+      <div class="paperwrap small"><canvas id="paperSmall"></canvas></div>
+      <p class="hint" id="sheetInfo"></p>
+    </section>
+  </aside>
+</main>
+
+<footer class="actionsbar">
+  <button class="btn" id="dlJpg" type="button" data-sheet>Download JPG</button>
+  <button class="btn" id="dlPng" type="button" data-sheet>Download PNG</button>
+  <button class="btn ghost" id="dlPhoto" type="button" data-need>Single photo (JPG)</button>
+  <button class="btn ghost" id="dlPhotoPng" type="button" data-need>Single photo (PNG)</button>
+  <button class="btn print" id="printBtn" type="button" data-sheet>Print Photo</button>
+</footer>
+
+<dialog id="printDlg">
+  <div class="dlg">
+    <h2>Print preview</h2>
+    <img id="printThumb" alt="4 × 6 sheet">
+    <p class="hint">In the print window choose paper size <b>4 × 6 inch (10 × 15 cm)</b>, <b>Margins: None</b> and <b>Scale: 100</b>. Do not use “Fit to page”, or the photo size will change.</p>
+    <div class="actions">
+      <button class="btn ghost" type="button" id="printCancel">Cancel</button>
+      <button class="btn" type="button" id="printNow">Print now</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="printArea"><img id="printImg" alt=""></div>
+
+<script src="/photo/core.js"></script>
+<script src="/photo/app.js"></script>
+</body>
+</html>

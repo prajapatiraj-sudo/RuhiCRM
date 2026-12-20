@@ -680,7 +680,7 @@ function drawStaffBar() {
   const bar = $("#staffBar");
   bar.hidden = !STAFF;
   if (STAFF) bar.innerHTML = `<div class="container"><b>${icon("lock", "sm")} ${esc(t("staffMode"))}</b>
-    <span class="grow">${esc(t("staffModeText", { name: STAFF.name }))}</span><a class="btn ghost sm" href="/admin/">${esc(t("backToAdmin"))}</a></div>`;
+    <span class="grow">${esc(t("staffModeText", { name: STAFF.name }))}</span><a class="btn ghost sm" href="/photo/">${icon("camera", "sm")} ${esc(t("photoMaker").replace(" ↗", ""))}</a><a class="btn ghost sm" href="/admin/">${esc(t("backToAdmin"))}</a></div>`;
 }
 $("#langSlot").innerHTML = langSwitchHTML();
 drawStaffBar();
