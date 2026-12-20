@@ -1,0 +1,20 @@
+/* Government forms library */
+.topbar .grow { flex: 1; }
+.ftools { position: sticky; top: 62px; z-index: 10; background: var(--bg); padding: 12px 0 8px; }
+.fcats { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; }
+.fcats button { flex: none; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); border-radius: 99px; padding: 6px 13px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.fcats button.active { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+#list h2 { font-size: 16px; margin: 18px 0 8px; }
+.frow { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.frow:last-child { border-bottom: 0; }
+.frow .grow { flex: 1; min-width: 0; }
+.frow .t { font-weight: 600; }
+.frow .s { color: var(--muted); font-size: 12.5px; display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: center; }
+.fwarn { color: var(--warn); font-weight: 600; }
+.fbtns { display: flex; gap: 6px; flex: none; }
+#list .card { padding: 4px 16px; }
+.flinks { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 620px) {
+  .frow { flex-direction: column; align-items: stretch; gap: 8px; }
+  .fbtns .btn { flex: 1; }
+}

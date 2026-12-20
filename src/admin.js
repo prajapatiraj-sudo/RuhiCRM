@@ -2,6 +2,7 @@
 import { json, bad, str, int, bool, body, parseJSON, normPhone, getFile, deleteFiles } from "./util.js";
 import { hashPassword, OWNER } from "./auth.js";
 import { amount } from "./public.js";
+import { adminForms } from "./forms.js";
 
 const ENQ_STATUSES = ["new", "followup", "converted", "lost"];
 export const REQ_STATUSES = ["submitted", "in_review", "docs_needed", "in_progress", "completed", "rejected", "cancelled"];
@@ -86,7 +87,7 @@ export async function handleAdmin(req, env, url, seg, user) {
   // Staff can work on requests, enquiries and customers. Deleting, the service catalog, shop settings,
   // users and income figures are admin-only.
   const adminOnly = method === "DELETE" || seg[1] === "users" || seg[3] === "purge-files"
-    || (seg[1] === "services" && method !== "GET") || (seg[1] === "settings" && method !== "GET")
+    || (seg[1] === "services" && method !== "GET") || (seg[1] === "forms" && method !== "GET") || (seg[1] === "settings" && method !== "GET")
     || (seg[1] === "attendance" && method === "PUT");
   if (adminOnly && !isAdmin) return bad("Only admin can do this", 403);
 
@@ -455,6 +456,9 @@ export async function handleAdmin(req, env, url, seg, user) {
     const { results } = await db.prepare("SELECT key, value FROM settings").all();
     return json(Object.fromEntries(results.map((r) => [r.key, r.value])));
   }
+
+  // ---------- government forms ----------
+  if (seg[1] === "forms") return adminForms(req, env, seg);
 
   // ---------- services (catalog) ----------
   if (seg[1] === "services") {

@@ -238,6 +238,15 @@ function photoToolCard() {
     <div class="meta"><span class="chip">${icon("check")} ${esc(t("noLogin"))}</span></div>
     <span class="go">${esc(t("openTool"))} ${icon("right")}</span></a>`;
 }
+// Printable government forms, also free to open
+function formsCard() {
+  return `<a class="svc" href="/forms/">
+    <div class="ic">${icon("file")}</div>
+    <h3>${esc(t("govForms"))}</h3>
+    <p>${esc(t("govFormsDesc"))}</p>
+    <div class="meta"><span class="chip">${icon("check")} ${esc(t("noLogin"))}</span></div>
+    <span class="go">${esc(t("openTool"))} ${icon("right")}</span></a>`;
+}
 function renderHome() {
   $("#main").innerHTML = `
   <section class="hero"><div class="container">
@@ -258,8 +267,9 @@ function renderHome() {
     const list = SERVICES.filter((s) => s.is_custom || !q || [s.name_en, s.name_gu, s.desc_en, s.desc_gu].some((x) => (x || "").toLowerCase().includes(q)));
     const regular = list.filter((s) => !s.is_custom), custom = list.filter((s) => s.is_custom);
     const tool = !q || "passport size photo maker પાસપોર્ટ સાઇઝ ફોટો મેકર".includes(q);
-    $("#grid").innerHTML = (tool ? photoToolCard() : "") + regular.map(svcCard).join("") +
-      (q && !regular.length && !tool ? `<div class="card" style="grid-column:1/-1;margin:0"><b>${t("noMatch")}</b> <span class="muted">${t("cantFindSub")}</span></div>` : "") +
+    const forms = !q || "government forms download pdf aadhaar pan voter ration licence passport income caste સરકારી ફોર્મ આધાર પાન ચૂંટણી રેશન દાખલો".includes(q);
+    $("#grid").innerHTML = (tool ? photoToolCard() : "") + (forms ? formsCard() : "") + regular.map(svcCard).join("") +
+      (q && !regular.length && !tool && !forms ? `<div class="card" style="grid-column:1/-1;margin:0"><b>${t("noMatch")}</b> <span class="muted">${t("cantFindSub")}</span></div>` : "") +
       custom.map(svcCard).join("");
   };
   draw();

@@ -1,0 +1,68 @@
+-- Government forms library. Built-in PDFs live in public/forms/pdf/; a PDF uploaded by the admin (r2_key) replaces one.
+CREATE TABLE forms (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  cat TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  name_gu TEXT,
+  path TEXT,                          -- file name in public/forms/pdf/
+  r2_key TEXT,                        -- uploaded file, used instead of path
+  source_url TEXT,                    -- official address the form came from
+  form_date TEXT,                     -- YYYY-MM the file is dated
+  confirm INTEGER NOT NULL DEFAULT 0, -- 1 = office copy, confirm before use
+  checked_on TEXT,
+  active INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER NOT NULL DEFAULT 0
+);
+
+INSERT INTO forms (cat, name_en, name_gu, path, source_url, form_date, confirm, checked_on, sort) VALUES
+('aadhaar', 'Aadhaar Form 1: Adult 18+ — new enrolment / update', 'આધાર ફોર્મ 1: 18+ વ્યક્તિ — નવું આધાર / સુધારો', 'aadhaar-form-1.pdf', 'https://uidai.gov.in/images/Form_1_Eng.pdf', '2025-09', 0, '2026-12-20', 10),
+('aadhaar', 'Aadhaar Form 3: Child 5 to 18 — enrolment / update', 'આધાર ફોર્મ 3: 5 થી 18 વર્ષનું બાળક — નવું આધાર / સુધારો', 'aadhaar-form-3.pdf', 'https://uidai.gov.in/images/Form_3_Eng.pdf', '2025-09', 0, '2026-12-20', 20),
+('aadhaar', 'Aadhaar Form 5: Child below 5 — enrolment / update', 'આધાર ફોર્મ 5: 5 વર્ષથી નાનું બાળક — નવું આધાર / સુધારો', 'aadhaar-form-5.pdf', 'https://uidai.gov.in/images/Form_5_Eng.pdf', '2025-10', 0, '2026-12-20', 30),
+('aadhaar', 'Aadhaar Form 2: NRI with address outside India (18+)', 'આધાર ફોર્મ 2: વિદેશના સરનામાવાળા NRI (18+)', 'aadhaar-form-2.pdf', 'https://uidai.gov.in/images/Form-2-English.pdf', '2025-09', 0, '2026-12-20', 40),
+('aadhaar', 'Aadhaar Form 7: Resident foreign national (18+)', 'આધાર ફોર્મ 7: ભારતમાં રહેતા વિદેશી નાગરિક (18+)', 'aadhaar-form-7.pdf', 'https://uidai.gov.in/images/Form_7_Eng.pdf', '2025-09', 0, '2026-12-20', 50),
+('aadhaar', 'Aadhaar Form 8: Resident foreign national (below 18)', 'આધાર ફોર્મ 8: ભારતમાં રહેતા વિદેશી નાગરિક (18 થી નાના)', 'aadhaar-form-8.pdf', 'https://uidai.gov.in/images/Form_8_Eng.pdf', '2025-09', 0, '2026-12-20', 60),
+('pan', 'PAN Form 93: new PAN for an Indian individual', 'પાન ફોર્મ 93: વ્યક્તિ માટે નવું પાન કાર્ડ', 'pan-form-93.pdf', 'https://tinpan.proteantech.in/downloads/pan/download/Form%2093.pdf', '2026-03', 0, '2026-12-20', 70),
+('pan', 'PAN CR-01: correction / change (individual)', 'પાન CR-01: પાન કાર્ડમાં સુધારો (વ્યક્તિ)', 'pan-form-cr-01.pdf', 'https://tinpan.proteantech.in/downloads/pan/download/PAN%20CR%20individual.pdf', '2026-03', 0, '2026-12-20', 80),
+('pan', 'PAN Form 94: new PAN for a company, firm or trust', 'પાન ફોર્મ 94: કંપની, પેઢી અથવા ટ્રસ્ટ માટે', 'pan-form-94.pdf', 'https://tinpan.proteantech.in/downloads/pan/download/Form%2094.pdf', '2026-03', 0, '2026-12-20', 90),
+('pan', 'PAN Form 95: new PAN for a foreign citizen', 'પાન ફોર્મ 95: વિદેશી નાગરિક માટે', 'pan-form-95.pdf', 'https://tinpan.proteantech.in/downloads/pan/download/Form%2095.pdf', '2026-03', 0, '2026-12-20', 100),
+('voter', 'Voter Form 6: new voter registration', 'ચૂંટણી કાર્ડ ફોર્મ 6: નવું ચૂંટણી કાર્ડ', 'voter-form-6.pdf', 'https://voters.eci.gov.in/formspdf/Form_6_English.pdf', '2025-10', 0, '2026-12-20', 110),
+('voter', 'Voter Form 8: correction, address change, new card', 'ચૂંટણી કાર્ડ ફોર્મ 8: સુધારો, સરનામું બદલવું, નવું કાર્ડ', 'voter-form-8.pdf', 'https://voters.eci.gov.in/formspdf/Form_8_English.pdf', '2025-10', 0, '2026-12-20', 120),
+('voter', 'Voter Form 7: delete or object to a name', 'ચૂંટણી કાર્ડ ફોર્મ 7: નામ કમી કરવું / વાંધો', 'voter-form-7.pdf', 'https://voters.eci.gov.in/formspdf/Form_7_English.pdf', '2025-10', 0, '2026-12-20', 130),
+('voter', 'Voter Form 6B: link Aadhaar number', 'ચૂંટણી કાર્ડ ફોર્મ 6B: આધાર નંબર જોડવો', 'voter-form-6b.pdf', 'https://voters.eci.gov.in/formspdf/Form_6B_English.pdf', '2022-08', 0, '2026-12-20', 140),
+('voter', 'Voter Form 6A: overseas (NRI) voter', 'ચૂંટણી કાર્ડ ફોર્મ 6A: વિદેશમાં રહેતા મતદાર (NRI)', 'voter-form-6a.pdf', 'https://voters.eci.gov.in/formspdf/Form_6A_English.pdf', '2025-10', 0, '2026-12-20', 150),
+('ration', 'Ration Form 2: new ration card', 'નમૂનો 2: નવું રેશનકાર્ડ', 'ration-form-2-new.pdf', 'https://dcs-dof.gujarat.gov.in/dfcs/documents/New-Ration-Card-Form.pdf', '2025-01', 0, '2026-12-20', 160),
+('ration', 'NFSA: add family to food security list', 'અન્ન સલામતી કાયદા (NFSA) માં સમાવેશ', 'ration-nfsa.pdf', 'https://dcs-dof.gujarat.gov.in/dfcs/documents/NFSA_form.pdf', '2025-01', 0, '2026-12-20', 170),
+('ration', 'Ration Form 3: add a name', 'નમૂનો 3: રેશનકાર્ડમાં નામ ઉમેરવું', 'ration-form-3-add-name.pdf', 'https://cdn.s3waas.gov.in/s3b2f627fff19fda463cb386442eac2b3d/uploads/2026/12/17969782471184.pdf', '2022-01', 1, '2026-12-20', 180),
+('ration', 'Ration Form 4: remove a name', 'નમૂનો 4: રેશનકાર્ડમાંથી નામ કમી કરવું', 'ration-form-4-delete-name.pdf', 'https://cdn.s3waas.gov.in/s3b056eb1587586b71e2da9acfe4fbd19e/uploads/2018/07/2018073135-1.pdf', '2016-05', 1, '2026-12-20', 190),
+('ration', 'Ration Form 6: correction', 'નમૂનો 6: રેશનકાર્ડમાં સુધારો', 'ration-form-6-correction.pdf', 'https://cdn.s3waas.gov.in/s3b2f627fff19fda463cb386442eac2b3d/uploads/2026/12/17969781296353.pdf', '2022-01', 1, '2026-12-20', 200),
+('ration', 'Ration Form 5: split the card', 'નમૂનો 5: રેશનકાર્ડ વિભાજન', 'ration-form-5-split.pdf', 'https://cdn.s3waas.gov.in/s3b056eb1587586b71e2da9acfe4fbd19e/uploads/2018/07/2018073199.pdf', '2016-05', 1, '2026-12-20', 210),
+('ration', 'Ration Form 9: duplicate card', 'નમૂનો 9: ડુપ્લીકેટ રેશનકાર્ડ', 'ration-form-9-duplicate.pdf', 'https://cdn.s3waas.gov.in/s3b2f627fff19fda463cb386442eac2b3d/uploads/2026/12/17969775796604.pdf', '2023-03', 1, '2026-12-20', 220),
+('ration', 'Ration Form 8: cancel the card', 'નમૂનો 8: રેશનકાર્ડ રદ કરાવવું', 'ration-form-8-cancel.pdf', 'https://cdn.s3waas.gov.in/s3b056eb1587586b71e2da9acfe4fbd19e/uploads/2018/07/2018073158.pdf', '2016-05', 1, '2026-12-20', 230),
+('cert', 'Income certificate', 'આવકનો દાખલો', 'certificate-income.pdf', 'https://cdn.s3waas.gov.in/s3b056eb1587586b71e2da9acfe4fbd19e/uploads/2018/07/2018073150.pdf', '2015-08', 1, '2026-12-20', 240),
+('cert', 'Caste certificate — SEBC / OBC', 'જાતિનો દાખલો — SEBC / OBC', 'certificate-caste-sebc.pdf', 'https://cdn.s3waas.gov.in/s3b056eb1587586b71e2da9acfe4fbd19e/uploads/2018/07/2018073157.pdf', '2015-08', 1, '2026-12-20', 250),
+('cert', 'Caste certificate — SC', 'જાતિનો દાખલો — અનુસૂચિત જાતિ', 'certificate-caste-sc.pdf', 'https://cdn.s3waas.gov.in/s3b056eb1587586b71e2da9acfe4fbd19e/uploads/2018/07/2018073134.pdf', '2015-08', 1, '2026-12-20', 260),
+('cert', 'Caste certificate — ST', 'જાતિનો દાખલો — અનુસૂચિત આદિજાતિ', 'certificate-caste-st.pdf', 'https://cdn.s3waas.gov.in/s3b2f627fff19fda463cb386442eac2b3d/uploads/2026/12/17969786684109.pdf', '2021-09', 1, '2026-12-20', 270),
+('cert', 'Non-creamy layer certificate', 'નોન ક્રીમીલેયર પ્રમાણપત્ર', 'certificate-non-creamy-layer.pdf', 'https://cdn.s3waas.gov.in/s3b056eb1587586b71e2da9acfe4fbd19e/uploads/2018/07/2018073193.pdf', '2015-08', 1, '2026-12-20', 280),
+('cert', 'Domicile certificate', 'ડોમીસાઈલ પ્રમાણપત્ર', 'certificate-domicile.pdf', 'https://cdn.s3waas.gov.in/s3b056eb1587586b71e2da9acfe4fbd19e/uploads/2018/07/2018073187.pdf', '2015-08', 1, '2026-12-20', 290),
+('cert', 'EWS certificate — Gujarat government', 'EWS પ્રમાણપત્ર — ગુજરાત સરકાર', 'certificate-ews-gujarat.pdf', 'https://cdn.s3waas.gov.in/s3839ab46820b524afda05122893c2fe8e/uploads/2020/10/2020102037.pdf', '2020-10', 1, '2026-12-20', 300),
+('cert', 'EWS income & asset certificate — central government', 'EWS આવક અને અસ્કયામત પ્રમાણપત્ર — ભારત સરકાર', 'certificate-ews-central.pdf', 'https://cdn.s3waas.gov.in/s3839ab46820b524afda05122893c2fe8e/uploads/2020/10/2020102075.pdf', '2020-10', 1, '2026-12-20', 310),
+('cert', 'Unreserved category certificate', 'બિન અનામત વર્ગ પ્રમાણપત્ર', 'certificate-unreserved.pdf', 'https://cdn.s3waas.gov.in/s3839ab46820b524afda05122893c2fe8e/uploads/2020/10/2020102086.pdf', '2020-10', 1, '2026-12-20', 320),
+('cert', 'Senior citizen certificate', 'સિનિયર સિટીઝન પ્રમાણપત્ર', 'certificate-senior-citizen.pdf', 'https://cdn.s3waas.gov.in/s3b2f627fff19fda463cb386442eac2b3d/uploads/2026/12/17969774909205.pdf', NULL, 1, '2026-12-20', 330),
+('cert', 'Widow and income certificate', 'વિધવા હોવા અંગેનું તથા આવકનું પ્રમાણપત્ર', 'certificate-widow.pdf', 'https://cdn.s3waas.gov.in/s3b2f627fff19fda463cb386442eac2b3d/uploads/2026/12/17969785709164.pdf', '2014-07', 1, '2026-12-20', 340),
+('cert', 'Heirship (varsai) certificate', 'વારસાઈ પ્રમાણપત્ર', 'certificate-heirship-varsai.pdf', 'https://cdn.s3waas.gov.in/s3b2f627fff19fda463cb386442eac2b3d/uploads/2026/12/17969771073499.pdf', '2023-04', 1, '2026-12-20', 350),
+('cert', 'Solvency certificate', 'સોલ્વન્સી સર્ટીફીકેટ', 'certificate-solvency.pdf', 'https://cdn.s3waas.gov.in/s3b2f627fff19fda463cb386442eac2b3d/uploads/2026/12/17969774157820.pdf', '2013-09', 1, '2026-12-20', 360),
+('cert', 'Vhali Dikri Yojana application', 'વ્હાલી દીકરી યોજના અરજી', 'scheme-vhali-dikri.pdf', 'https://cdn.s3waas.gov.in/s3470e7a4f017a5476afb7eeb3f8b96f9b/uploads/2022/12/2022122721.pdf', '2022-10', 1, '2026-12-20', 370),
+('rto', 'RTO Form 2: learner / driving licence: new, renewal, address change', 'RTO ફોર્મ 2: લર્નિંગ / ડ્રાઇવિંગ લાઇસન્સ: નવું, રીન્યુ, સુધારો', 'rto-form-2.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-2.pdf', '2022-07', 0, '2026-12-20', 380),
+('rto', 'RTO Form 1A: medical certificate', 'RTO ફોર્મ 1A: મેડિકલ સર્ટીફીકેટ', 'rto-form-1a.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-1A.pdf', '2022-07', 0, '2026-12-20', 390),
+('rto', 'RTO Form 20: register a vehicle', 'RTO ફોર્મ 20: વાહન રજીસ્ટ્રેશન', 'rto-form-20.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-20.pdf', '2024-03', 0, '2026-12-20', 400),
+('rto', 'RTO Form 25: renew vehicle registration', 'RTO ફોર્મ 25: RC રીન્યુ', 'rto-form-25.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-25.pdf', '2024-03', 0, '2026-12-20', 410),
+('rto', 'RTO Form 26: duplicate RC', 'RTO ફોર્મ 26: ડુપ્લીકેટ RC', 'rto-form-26.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-26.pdf', '2023-04', 0, '2026-12-20', 420),
+('rto', 'RTO Form 28: no objection certificate (NOC)', 'RTO ફોર્મ 28: NOC અરજી', 'rto-form-28.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-28.pdf', '2023-04', 0, '2026-12-20', 430),
+('rto', 'RTO Form 29: notice of vehicle transfer (seller)', 'RTO ફોર્મ 29: વાહન વેચાણની જાણ (વેચનાર)', 'rto-form-29.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-29.pdf', '2023-04', 0, '2026-12-20', 440),
+('rto', 'RTO Form 30: transfer of ownership', 'RTO ફોર્મ 30: વાહન નામ ટ્રાન્સફર', 'rto-form-30.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-30.pdf', '2023-04', 0, '2026-12-20', 450),
+('rto', 'RTO Form 33: change of address in RC', 'RTO ફોર્મ 33: RC માં સરનામું બદલવું', 'rto-form-33.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-33.pdf', '2022-07', 0, '2026-12-20', 460),
+('rto', 'RTO Form 34: add hypothecation (loan)', 'RTO ફોર્મ 34: લોન (HP) ચડાવવી', 'rto-form-34.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-34.pdf', '2022-07', 0, '2026-12-20', 470),
+('rto', 'RTO Form 35: remove hypothecation (loan)', 'RTO ફોર્મ 35: લોન (HP) કાઢવી', 'rto-form-35.pdf', 'https://parivahan.gov.in/sites/default/files/DownloadForm/cmvr/FORM-35.pdf', '2022-07', 0, '2026-12-20', 480),
+('passport', 'Passport Annexure D: parents'' declaration for a child''s passport', 'પાસપોર્ટ એનેક્ષર D: સગીર બાળકના પાસપોર્ટ માટે વાલીનું ડેક્લેરેશન', 'passport-annexure-d.pdf', 'https://www.passportindia.gov.in/AppOnlineProject/pdf/AnnexureD.pdf', '2025-05', 0, '2026-12-20', 490),
+('passport', 'Passport Annexure E: applicant''s declaration', 'પાસપોર્ટ એનેક્ષર E: અરજદારનું ડેક્લેરેશન', 'passport-annexure-e.pdf', 'https://www.passportindia.gov.in/AppOnlineProject/pdf/AnnexureE.pdf', '2019-06', 0, '2026-12-20', 500),
+('passport', 'Passport Annexure F: lost or damaged passport', 'પાસપોર્ટ એનેક્ષર F: ખોવાયેલ / ખરાબ થયેલ પાસપોર્ટ', 'passport-annexure-f.pdf', 'https://www.passportindia.gov.in/AppOnlineProject/pdf/AnnexureF.pdf', '2019-06', 0, '2026-12-20', 510);
