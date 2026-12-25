@@ -101,6 +101,7 @@
         <a href="/" target="_blank" class="muted"><span data-i18n="customerPortal"></span></a>
         <a href="/photo/" target="_blank" class="muted"><span data-i18n="photoMaker"></span></a>
         <a href="/forms/" target="_blank" class="muted"><span data-i18n="govForms"></span></a>
+        <a href="/jobs/" target="_blank" class="muted"><span data-i18n="jobsTitle"></span></a>
         <button class="btn ghost sm" onclick="logout()"><span data-i18n="logout"></span></button>
       </div>
     </aside>
@@ -174,7 +175,7 @@ $("#loginForm").onsubmit = async (e) => {
 };
 async function logout() { await api("logout", { method: "POST" }).catch(() => {}); showLogin(); }
 
-const ALL_VIEWS = [["dash", "grid", "dashboard"], ["req", "inbox", "requests"], ["enq", "chat", "enquiries"], ["cust", "users", "customers"], ["att", "clock", "attendance"],
+const ALL_VIEWS = [["dash", "grid", "dashboard"], ["req", "inbox", "requests"], ["enq", "chat", "enquiries"], ["cust", "users", "customers"], ["att", "clock", "attendance"], ["job", "briefcase", "manageJobs"],
   ["svc", "file", "services", 1], ["frm", "printer", "manageForms", 1], ["team", "lock", "team", 1], ["set", "gear", "settings", 1]]; // 4th item: admin only
 let VIEWS = ALL_VIEWS;
 function drawNav() {
@@ -185,7 +186,7 @@ function drawNav() {
   });
   $("#mLogout").innerHTML = icon("logout");
   // Phones have no sidebar, so the two tools are also the last items of the top menu
-  $(".mobilebar .navlist").insertAdjacentHTML("beforeend", `<a class="btn ghost sm" href="/photo/" target="_blank">${icon("camera", "sm")} ${esc(t("photoMaker"))}</a><a class="btn ghost sm" href="/forms/" target="_blank">${icon("file", "sm")} ${esc(t("govForms"))}</a>`);
+  $(".mobilebar .navlist").insertAdjacentHTML("beforeend", `<a class="btn ghost sm" href="/photo/" target="_blank">${icon("camera", "sm")} ${esc(t("photoMaker"))}</a><a class="btn ghost sm" href="/forms/" target="_blank">${icon("file", "sm")} ${esc(t("govForms"))}</a><a class="btn ghost sm" href="/jobs/" target="_blank">${icon("briefcase", "sm")} ${esc(t("jobsTitle"))}</a>`);
   const cur = VIEWS.find((x) => x[0] === view);
   $("#pageTitle").textContent = t(cur[2]);
   const newReq = `<a class="btn sm" href="/">${icon("plus", "sm")} ${esc(t("newRequestShop"))}</a>`;
@@ -194,6 +195,7 @@ function drawNav() {
     : view === "team" ? `<button class="btn sm" onclick="openUser()">${icon("plus", "sm")} ${esc(t("addUser"))}</button>`
     : view === "enq" ? `<button class="btn sm" onclick="openEnquiry()">${icon("plus", "sm")} ${esc(t("addEnquiry").replace("+ ", ""))}</button>`
     : view === "cust" ? `<button class="btn sm" onclick="openCustomer()">${icon("plus", "sm")} ${esc(t("addCustomer").replace("+ ", ""))}</button>`
+    : view === "job" ? `<button class="btn sm" onclick="openJob()">${icon("plus", "sm")} ${esc(t("addJob"))}</button>`
     : view === "frm" ? `<button class="btn sm" onclick="openForm()">${icon("plus", "sm")} ${esc(t("addForm"))}</button>`
     : view === "svc" ? `<button class="btn sm" onclick="openService()">${icon("plus", "sm")} ${esc(t("addService").replace("+ ", ""))}</button>` : "";
 }
@@ -302,6 +304,14 @@ async function render() {
           <div class="avatar" style="border-radius:12px">${icon(svcIcon(s))}</div><div class="grow"><div class="t">${esc(svcName(s))} ${s.active ? "" : `<span class="badge">off</span>`}${s.is_custom ? ` <span class="badge b-new">Other</span>` : ""}</div>
           <div class="s">${s.fee != null ? "₹" + s.fee + " · " : ""}${t("documents")}: ${s.docs.length}${s.needs_photo ? " · " + t("photo") : ""}${s.needs_signature ? " · " + t("signature") : ""}</div></div>
           <span class="s">${s.nreq} ${t("requests")}</span></div>`).join("") || `<div class="empty">${t("nothing")}</div>`}</div>`;
+    } else if (view === "job") {
+      JOBS = await api("jobs");
+      m.innerHTML = `<p class="muted small" style="margin-top:0">${t("jobsHintAdmin")}</p><div class="card">${JOBS.map((j) => {
+        const closed = j.end_date && j.end_date < today();
+        return `<div class="item" onclick="openJob(${j.id})"><div class="avatar" style="border-radius:12px">${icon("briefcase")}</div><div class="grow">
+          <div class="t">${esc(j.title)} ${j.active ? "" : `<span class="badge">${t("hidden")}</span>`}${closed ? ` <span class="badge">${t("closedBadge")}</span>` : ""}</div>
+          <div class="s">${t("job_" + j.kind)}${j.org ? " · " + esc(j.org) : ""}${j.posts != null ? " · " + j.posts + " " + t("posts") : ""}${j.end_date ? " · " + t("lastDate") + ": " + fmtDate(j.end_date) : ""}</div></div></div>`;
+      }).join("") || emptyBox("briefcase")}</div>`;
     } else if (view === "frm") {
       FORMS = await api("forms");
       m.innerHTML = `<div class="card">${FORMS.map((f) => `<div class="item" onclick="openForm(${f.id})">
@@ -562,6 +572,35 @@ async function openService(id) {
   };
 }
 async function delService(id) { if (!confirm(t("confirmDelete"))) return; await api("services/" + id, { method: "DELETE" }); closeDlg(); render(); }
+
+// ---------- job vacancies ----------
+let JOBS = [];
+function openJob(id) {
+  const j = id ? JOBS.find((x) => x.id === id) : { kind: "govt", active: 1 };
+  const inp = (name, label, type = "text", extra = "") => `<div><label>${t(label)}</label><input name="${name}" type="${type}" ${extra} value="${esc(j[name])}"></div>`;
+  const area = (name, label) => `<label>${t(label)}</label><textarea name="${name}">${esc(j[name])}</textarea>`;
+  openDlg(`<form id="jf"><h2>${id ? t("edit") : t("addJob")}</h2>
+    <div class="grid2"><div><label>${t("jobKind")}</label><select name="kind">${["govt", "private", "walkin"].map((k) => `<option value="${k}" ${j.kind === k ? "selected" : ""}>${t("job_" + k)}</option>`).join("")}</select></div>
+      ${inp("posts", "jobPosts", "number", 'min="0"')}</div>
+    <label>${t("jobTitle")} *</label><input name="title" required value="${esc(j.title)}">
+    <div class="grid2">${inp("org", "jobOrg")}${inp("location", "jobLocation")}
+      ${inp("age_min", "ageMin", "number", 'min="0" max="99"')}${inp("age_max", "ageMax", "number", 'min="0" max="99"')}
+      ${inp("start_date", "jobStart", "date")}${inp("end_date", "jobEnd", "date")}
+      ${inp("salary", "salary")}${inp("fee", "jobFee")}${inp("advt_no", "advtNo")}${inp("age_note", "ageNote")}</div>
+    ${area("qualification", "jobQual")}${area("interview_info", "jobInterview")}${area("details", "jobDetails")}
+    <div class="grid2">${inp("source_url", "jobSource", "url", 'placeholder="https://"')}${inp("apply_url", "jobApply", "url", 'placeholder="https://"')}</div>
+    <label class="check"><input type="checkbox" name="active" ${j.active ? "checked" : ""}> ${t("active")}</label>
+    <div class="err" id="ferr"></div>
+    <div class="actions">${id && isAdmin() ? `<button type="button" class="btn danger sm" onclick="delJob(${id})">${t("delete")}</button>` : ""}
+      <button type="button" class="btn ghost" onclick="closeDlg()">${t("cancel")}</button><button class="btn">${t("save")}</button></div></form>`);
+  $("#jf").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = ev.target, b = Object.fromEntries(new FormData(f)); b.active = f.active.checked;
+    try { await api(id ? "jobs/" + id : "jobs", { method: id ? "PUT" : "POST", body: b }); closeDlg(); render(); }
+    catch (err) { $("#ferr").textContent = err.message; }
+  };
+}
+async function delJob(id) { if (!confirm(t("confirmDelete"))) return; await api("jobs/" + id, { method: "DELETE" }); closeDlg(); render(); }
 
 // ---------- government forms ----------
 let FORMS = [];

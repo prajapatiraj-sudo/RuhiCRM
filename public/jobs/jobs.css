@@ -1,0 +1,28 @@
+/* Gujarat jobs board */
+.topbar .grow { flex: 1; }
+.jtools { position: sticky; top: 62px; z-index: 10; background: var(--bg); padding: 12px 0 6px; }
+.jtabs { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; }
+.jtabs button { flex: none; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); border-radius: 99px; padding: 7px 14px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.jtabs button.active { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.jclosed { margin: 8px 0 0; font-size: 13px; }
+.job { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); margin-bottom: 12px; }
+.job.closed { opacity: .62; }
+.jh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.job h3 { margin: 0; font-size: 17px; line-height: 1.35; }
+.job .org { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+.kind { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--brand-soft); color: var(--brand); }
+.kind.k-private { background: var(--violet-soft); color: var(--violet); }
+.kind.k-walkin { background: var(--ok-soft); color: var(--ok); }
+.left { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--grey-soft); color: var(--ink-2); margin-left: auto; }
+.left.soon { background: var(--warn-soft); color: var(--warn); }
+.left.urgent { background: #fee2e2; color: var(--danger); }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 16px; margin: 12px 0 4px; }
+.facts div { min-width: 0; }
+.facts dt { font-size: 11.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.facts dd { margin: 1px 0 0; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.facts .wide { grid-column: 1 / -1; }
+.facts .wide dd { font-weight: 500; }
+.job .note { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; white-space: pre-line; }
+.jb { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.jlinks { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 620px) { .facts { grid-template-columns: 1fr 1fr; } .jb .btn { flex: 1; } }

@@ -1,6 +1,7 @@
 // Customer-facing API: no login. Abuse is limited by rate limits, upload tokens and size/type checks.
 import { currentUser } from "./auth.js";
 import { publicForms } from "./forms.js";
+import { publicJobs } from "./jobs.js";
 import { json, bad, int, hmac, safeEqual, str, body, parseJSON, normPhone, newCode, clientIP, rateLimited, putFile, deleteFiles } from "./util.js";
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -33,6 +34,9 @@ export async function handlePublic(req, env, url, seg) {
 
   // GET /api/public/forms — government forms library
   if (seg[2] === "forms" && method === "GET") return publicForms(env, url, seg);
+
+  // GET /api/public/jobs — Gujarat job vacancies
+  if (seg[2] === "jobs" && method === "GET") return publicJobs(env, url);
 
   // GET /api/public/services
   if (seg[2] === "services" && method === "GET") {

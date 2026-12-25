@@ -3,6 +3,7 @@ import { json, bad, str, int, bool, body, parseJSON, normPhone, getFile, deleteF
 import { hashPassword, OWNER } from "./auth.js";
 import { amount } from "./public.js";
 import { adminForms } from "./forms.js";
+import { adminJobs } from "./jobs.js";
 
 const ENQ_STATUSES = ["new", "followup", "converted", "lost"];
 export const REQ_STATUSES = ["submitted", "in_review", "docs_needed", "in_progress", "completed", "rejected", "cancelled"];
@@ -456,6 +457,9 @@ export async function handleAdmin(req, env, url, seg, user) {
     const { results } = await db.prepare("SELECT key, value FROM settings").all();
     return json(Object.fromEntries(results.map((r) => [r.key, r.value])));
   }
+
+  // ---------- job vacancies ----------
+  if (seg[1] === "jobs") return adminJobs(req, env, seg, user);
 
   // ---------- government forms ----------
   if (seg[1] === "forms") return adminForms(req, env, seg);
