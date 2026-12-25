@@ -3,6 +3,7 @@ import { json, bad, body, clientIP, rateLimited } from "./util.js";
 import { currentUser, checkLogin, sessionCookie, clearCookie, publicUser } from "./auth.js";
 import { handlePublic } from "./public.js";
 import { handleAdmin, scheduledCleanup } from "./admin.js";
+import { syncOjas } from "./ojas.js";
 
 export default {
   async fetch(req, env) {
@@ -30,6 +31,8 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(scheduledCleanup(env).then((r) => console.log("cleanup", r)));
+    // Every 6 hours: read OJAS. Once a day at 02:00 IST: cleanup.
+    if (event.cron === "15 */6 * * *") ctx.waitUntil(syncOjas(env).then((r) => console.log("ojas sync", r.message), (e) => console.log("ojas sync failed", e.message)));
+    else ctx.waitUntil(scheduledCleanup(env).then((r) => console.log("cleanup", r)));
   },
 };

@@ -305,11 +305,14 @@ async function render() {
           <div class="s">${s.fee != null ? "₹" + s.fee + " · " : ""}${t("documents")}: ${s.docs.length}${s.needs_photo ? " · " + t("photo") : ""}${s.needs_signature ? " · " + t("signature") : ""}</div></div>
           <span class="s">${s.nreq} ${t("requests")}</span></div>`).join("") || `<div class="empty">${t("nothing")}</div>`}</div>`;
     } else if (view === "job") {
-      JOBS = await api("jobs");
-      m.innerHTML = `<p class="muted small" style="margin-top:0">${t("jobsHintAdmin")}</p><div class="card">${JOBS.map((j) => {
+      const [list, st] = await Promise.all([api("jobs"), api("settings")]);
+      JOBS = list;
+      m.innerHTML = `<p class="muted small" style="margin-top:0">${t("jobsHintAdmin")} ${t("syncHint")}</p>
+        <div class="row" style="margin-bottom:12px"><button class="btn soft sm" id="syncBtn" onclick="syncJobs()">${icon("activity", "sm")} ${t("syncNow")}</button>
+          <span class="muted small">${st.jobs_sync_at ? t("syncLast") + ": " + fmtDateTime(st.jobs_sync_at.replace("T", " ").slice(0, 19)) + " · " + esc(st.jobs_sync_msg || "") : ""}</span></div><div class="card">${JOBS.map((j) => {
         const closed = j.end_date && j.end_date < today();
         return `<div class="item" onclick="openJob(${j.id})"><div class="avatar" style="border-radius:12px">${icon("briefcase")}</div><div class="grow">
-          <div class="t">${esc(j.title)} ${j.active ? "" : `<span class="badge">${t("hidden")}</span>`}${closed ? ` <span class="badge">${t("closedBadge")}</span>` : ""}</div>
+          <div class="t">${esc(j.title)} ${j.active ? "" : `<span class="badge">${t("hidden")}</span>`}${closed ? ` <span class="badge">${t("closedBadge")}</span>` : ""}${j.auto ? ` <span class="badge b-new">${t("autoBadge")}</span>` : ""}${j.auto && j.posts == null && !j.qualification ? ` <span class="badge" style="background:var(--warn-soft);color:var(--warn)">${t("needsDetails")}</span>` : ""}</div>
           <div class="s">${t("job_" + j.kind)}${j.org ? " · " + esc(j.org) : ""}${j.posts != null ? " · " + j.posts + " " + t("posts") : ""}${j.end_date ? " · " + t("lastDate") + ": " + fmtDate(j.end_date) : ""}</div></div></div>`;
       }).join("") || emptyBox("briefcase")}</div>`;
     } else if (view === "frm") {
@@ -599,6 +602,11 @@ function openJob(id) {
     try { await api(id ? "jobs/" + id : "jobs", { method: id ? "PUT" : "POST", body: b }); closeDlg(); render(); }
     catch (err) { $("#ferr").textContent = err.message; }
   };
+}
+async function syncJobs() {
+  const b = $("#syncBtn"); b.disabled = true; b.textContent = t("syncing");
+  try { await api("jobs/sync", { method: "POST" }); } catch (err) { alert(err.message); }
+  render();
 }
 async function delJob(id) { if (!confirm(t("confirmDelete"))) return; await api("jobs/" + id, { method: "DELETE" }); closeDlg(); render(); }
 

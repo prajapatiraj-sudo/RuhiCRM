@@ -26,3 +26,8 @@
 .jb { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .jlinks { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 620px) { .facts { grid-template-columns: 1fr 1fr; } .jb .btn { flex: 1; } }
+.btn.wa { background: #16a34a; color: #fff; }
+.job.flash { outline: 3px solid var(--brand); animation: flash 2.5s ease-out 1; }
+@keyframes flash { from { box-shadow: 0 0 0 8px var(--brand-soft); } to { box-shadow: var(--shadow); } }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 11px 18px; border-radius: 12px; font-size: 14px; z-index: 50; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+.toast[hidden] { display: none; }

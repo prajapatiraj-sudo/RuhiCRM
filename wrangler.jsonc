@@ -18,7 +18,7 @@
     { "name": "STATUS_LIMITER", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
   ],
   "vars": { "RETENTION_DAYS": "90" },
-  // Daily cleanup at 02:00 IST (20:30 UTC)
-  "triggers": { "crons": ["30 20 * * *"] },
+  // Daily cleanup at 02:00 IST (20:30 UTC); job list refresh from OJAS every 6 hours
+  "triggers": { "crons": ["30 20 * * *", "15 */6 * * *"] },
   "observability": { "enabled": true }
 }

@@ -28,6 +28,7 @@
     <label class="check jclosed"><input type="checkbox" id="closed"> <span data-i18n="showClosed"></span></label>
   </div>
   <p class="muted small" id="asof"></p>
+  <p class="muted small" id="synced"></p>
   <div id="list"><div class="empty">…</div></div>
   <section class="card">
     <h3 data-i18n="jobsPortals"></h3>
@@ -43,6 +44,8 @@
 </main>
 <script src="/i18n.js"></script>
 <script src="/ui.js"></script>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/jobs/poster.js"></script>
 <script src="/jobs/app.js"></script>
 </body>
 </html>

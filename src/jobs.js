@@ -1,5 +1,6 @@
 // Gujarat job board: public list (no login) and team entry
 import { json, bad, str, int, bool, body } from "./util.js";
+import { syncOjas } from "./ojas.js";
 
 export const JOB_KINDS = ["govt", "private", "walkin"];
 const IST_TODAY = "date('now','+330 minutes')";
@@ -11,11 +12,16 @@ export async function publicJobs(env, reqUrl) {
   const since = reqUrl.searchParams.get("closed") ? `date(${IST_TODAY}, '-30 days')` : IST_TODAY;
   const { results } = await env.DB.prepare(
     `SELECT id, kind, title, org, location, posts, qualification, age_min, age_max, age_note, salary, fee, start_date, end_date,
-            interview_info, details, advt_no, source_url, apply_url, updated_at, (end_date IS NOT NULL AND end_date < ${IST_TODAY}) closed
+            interview_info, details, advt_no, source_url, apply_url, updated_at, auto, (end_date IS NOT NULL AND end_date < ${IST_TODAY}) closed
      FROM jobs WHERE active=1 AND (end_date IS NULL OR end_date >= ${since})
      ORDER BY closed, end_date IS NULL, end_date, id DESC LIMIT 500`).all();
-  const today = (await env.DB.prepare(`SELECT ${IST_TODAY} d`).first()).d;
-  return json({ today, jobs: results.map((j) => ({ ...j, closed: !!j.closed })) });
+  const [today, set] = await env.DB.batch([
+    env.DB.prepare(`SELECT ${IST_TODAY} d`),
+    env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('shop_phone','shop_address','jobs_sync_at')"),
+  ]);
+  const s = Object.fromEntries(set.results.map((r) => [r.key, r.value]));
+  return json({ today: today.results[0].d, synced_at: s.jobs_sync_at || null, contact: { phone: s.shop_phone || "", address: s.shop_address || "" },
+    jobs: results.map((j) => ({ ...j, closed: !!j.closed })) });
 }
 
 // /api/jobs — staff can add and edit; delete is admin-only (checked by the caller)
@@ -24,6 +30,12 @@ export async function adminJobs(req, env, seg, user) {
   const method = req.method;
   const id = seg[2] ? Number(seg[2]) : null;
 
+  // POST /api/jobs/sync — read the OJAS list now (at most once a minute)
+  if (seg[2] === "sync" && method === "POST") {
+    const last = await db.prepare("SELECT value FROM settings WHERE key='jobs_sync_at'").first();
+    if (last && Date.now() - Date.parse(last.value) < 60000) return bad("Refreshed a moment ago. Try again in a minute.", 429);
+    return json(await syncOjas(env));
+  }
   if (!id && method === "GET") {
     const { results } = await db.prepare("SELECT * FROM jobs ORDER BY (end_date IS NOT NULL AND end_date < date('now','+330 minutes')), end_date IS NULL, end_date, id DESC LIMIT 1000").all();
     return json(results);
@@ -43,7 +55,7 @@ export async function adminJobs(req, env, seg, user) {
       b.active === undefined ? 1 : bool(b.active)];
     const cols = "kind, title, org, location, posts, qualification, age_min, age_max, age_note, salary, fee, start_date, end_date, interview_info, details, advt_no, source_url, apply_url, active";
     const row = id
-      ? await db.prepare(`UPDATE jobs SET ${cols.split(", ").map((c) => c + "=?").join(", ")}, updated_at=datetime('now') WHERE id=? RETURNING *`).bind(...vals, id).first()
+      ? await db.prepare(`UPDATE jobs SET ${cols.split(", ").map((c) => c + "=?").join(", ")}, edited=1, updated_at=datetime('now') WHERE id=? RETURNING *`).bind(...vals, id).first()
       : await db.prepare(`INSERT INTO jobs (${cols}, created_by) VALUES (${vals.map(() => "?").join(",")}, ?) RETURNING *`).bind(...vals, user.name).first();
     return row ? json(row, id ? 200 : 201) : bad("Not found", 404);
   }
