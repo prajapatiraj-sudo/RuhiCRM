@@ -19,6 +19,14 @@ function age(j) {
   return range ? `${range} ${t("years")}${j.age_note ? " — " + j.age_note : ""}` : j.age_note || "";
 }
 
+// First phone number found in the contact text, for the Call and WhatsApp buttons
+const phoneOf = (s) => ((s || "").replace(/[\s-]/g, "").match(/(?:\+?91)?([6-9]\d{9})/) || [])[1] || "";
+function contactButtons(j) {
+  const p = phoneOf(j.contact);
+  if (!p || j.closed) return "";
+  return `<a class="btn sm" href="tel:+91${p}">${esc(t("callNow"))}</a>
+    <a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/91${p}?text=${encodeURIComponent(t("waHello", { title: j.title }))}">WhatsApp</a>`;
+}
 const needsDetails = (j) => j.auto && j.posts == null && !j.qualification && !j.salary;
 
 function card(j) {
@@ -36,6 +44,7 @@ function card(j) {
       ${fact(t("feeLabel"), j.fee)}
       ${fact(t("advtNo"), j.advt_no)}
       ${fact(t("interviewAt"), j.interview_info, true)}
+      ${fact(t("contactLabel"), j.contact, true)}
       ${fact(t("qualification"), j.qualification, true)}
     </dl>
     ${j.details ? `<p class="note">${esc(j.details)}</p>` : ""}
@@ -43,6 +52,7 @@ function card(j) {
     <div class="jb">
       <button class="btn sm wa" type="button" onclick="shareJob(${j.id}, 'share')">${esc(t("shareWa"))}</button>
       <button class="btn sm ghost" type="button" onclick="shareJob(${j.id}, 'save')">${esc(t("saveImage"))}</button>
+      ${contactButtons(j)}
       ${j.source_url ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(j.source_url)}">${esc(t("officialNotice"))} ↗</a>` : ""}
       ${j.apply_url && !j.closed ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(j.apply_url)}">${esc(t(walk ? "moreInfo" : "applyNow"))} ↗</a>` : ""}
     </div></article>`;
@@ -97,9 +107,9 @@ function posterData(j) {
       f(t("posts"), j.posts != null ? j.posts : ""), f(t("ageLimit"), age(j), { max: 4 }), f(t("salary"), j.salary),
       f(t("qualification"), j.qualification, { max: 7 }), f(t("startDate"), j.start_date && fmtDate(j.start_date)),
       f(t(walk ? "interviewDate" : "lastDate"), j.end_date && fmtDate(j.end_date), { hl: true, hlBg: tone[0], hlFg: tone[1] }),
-      f(t("interviewAt"), j.interview_info, { max: 4 }), f(t("feeLabel"), j.fee), f(t("advtNo"), j.advt_no),
+      f(t("interviewAt"), j.interview_info, { max: 4 }), f(t("contactLabel"), j.contact, { max: 3 }), f(t("feeLabel"), j.fee), f(t("advtNo"), j.advt_no),
     ].filter(Boolean),
-    footLead: t("posterLead"), footUrl: location.host + "/jobs/", footPhone: CONTACT.phone ? t("posterCall", { phone: CONTACT.phone }) : "", footNote: t("posterNote"),
+    footLead: t("posterLead"), footUrl: location.host + "/jobs/", footPhone: CONTACT.phone ? t("posterCall", { phone: CONTACT.phone }) : "", footNote: t(j.kind === "govt" ? "posterNote" : "posterNotePrivate"),
   };
 }
 const shareText = (j) => [j.title, j.org, j.posts != null ? `${t("posts")}: ${j.posts}` : "", j.end_date ? `${t(j.kind === "walkin" ? "interviewDate" : "lastDate")}: ${fmtDate(j.end_date)}` : "",
@@ -126,6 +136,14 @@ async function shareJob(id, how) {
     toast(t("imgSaved"));
   } catch (e) { if (e.name !== "AbortError") toast(t("imgFail")); else toastEl.hidden = true; }
 }
+
+// Logged-in team members get quick "add" buttons that open the admin form
+fetch("/api/me", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((me) => {
+  if (!me) return;
+  const bar = document.createElement("div"); bar.className = "jadd";
+  bar.innerHTML = `<b>${esc(t("addJobQuick"))}</b>` + ["walkin", "private", "govt"].map((k) => `<a class="btn sm ghost" href="/admin/#addjob-${k}">+ ${esc(t("job_" + k))}</a>`).join("");
+  $(".jtools").before(bar);
+}).catch(() => {});
 
 $("#langSlot").innerHTML = langSwitchHTML();
 bindLangSwitch(draw);

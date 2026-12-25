@@ -12,7 +12,7 @@ export async function publicJobs(env, reqUrl) {
   const since = reqUrl.searchParams.get("closed") ? `date(${IST_TODAY}, '-30 days')` : IST_TODAY;
   const { results } = await env.DB.prepare(
     `SELECT id, kind, title, org, location, posts, qualification, age_min, age_max, age_note, salary, fee, start_date, end_date,
-            interview_info, details, advt_no, source_url, apply_url, updated_at, auto, (end_date IS NOT NULL AND end_date < ${IST_TODAY}) closed
+            interview_info, contact, details, advt_no, source_url, apply_url, updated_at, auto, (end_date IS NOT NULL AND end_date < ${IST_TODAY}) closed
      FROM jobs WHERE active=1 AND (end_date IS NULL OR end_date >= ${since})
      ORDER BY closed, end_date IS NULL, end_date, id DESC LIMIT 500`).all();
   const [today, set] = await env.DB.batch([
@@ -48,12 +48,14 @@ export async function adminJobs(req, env, seg, user) {
     for (const k of ["source_url", "apply_url"]) if (str(b[k]) && !url(b[k])) return bad("Links must start with https://");
     const ageMin = int(b.age_min), ageMax = int(b.age_max);
     if ((ageMin != null && (ageMin < 0 || ageMin > 99)) || (ageMax != null && (ageMax < 0 || ageMax > 99))) return bad("Age must be between 0 and 99");
+    const kind = JOB_KINDS.includes(b.kind) ? b.kind : "govt";
+    if (kind === "walkin" && !dates[1]) return bad("Interview date is required for a walk-in job");
     const posts = int(b.posts);
-    const vals = [JOB_KINDS.includes(b.kind) ? b.kind : "govt", str(b.title, 200), str(b.org, 200), str(b.location, 150),
+    const vals = [kind, str(b.title, 200), str(b.org, 200), str(b.location, 150),
       posts != null && posts >= 0 ? posts : null, str(b.qualification, 800), ageMin, ageMax, str(b.age_note, 300), str(b.salary, 200), str(b.fee, 100),
-      dates[0], dates[1], str(b.interview_info, 400), str(b.details, 1500), str(b.advt_no, 100), url(b.source_url), url(b.apply_url),
+      dates[0], dates[1], str(b.interview_info, 400), str(b.contact, 200), str(b.details, 1500), str(b.advt_no, 100), url(b.source_url), url(b.apply_url),
       b.active === undefined ? 1 : bool(b.active)];
-    const cols = "kind, title, org, location, posts, qualification, age_min, age_max, age_note, salary, fee, start_date, end_date, interview_info, details, advt_no, source_url, apply_url, active";
+    const cols = "kind, title, org, location, posts, qualification, age_min, age_max, age_note, salary, fee, start_date, end_date, interview_info, contact, details, advt_no, source_url, apply_url, active";
     const row = id
       ? await db.prepare(`UPDATE jobs SET ${cols.split(", ").map((c) => c + "=?").join(", ")}, edited=1, updated_at=datetime('now') WHERE id=? RETURNING *`).bind(...vals, id).first()
       : await db.prepare(`INSERT INTO jobs (${cols}, created_by) VALUES (${vals.map(() => "?").join(",")}, ?) RETURNING *`).bind(...vals, user.name).first();

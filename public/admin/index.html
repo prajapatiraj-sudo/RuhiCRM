@@ -166,7 +166,11 @@ function showApp(me) {
   $("#login").hidden = true; $("#app").hidden = false;
   document.querySelectorAll(".whoami").forEach((el) => (el.innerHTML = `<div class="avatar" style="width:32px;height:32px;font-size:12px">${initials(me.name)}</div>
     <div><b>${esc(me.name)}</b><span class="muted">${esc(me.username)} · ${t(me.role === "admin" ? "roleAdmin" : "roleStaff")}</span></div>`));
-  api("settings").then((x) => (SETTINGS = x)).catch(() => {}); render();
+  api("settings").then((x) => (SETTINGS = x)).catch(() => {});
+  // Links like /admin/#addjob-walkin from the jobs page open the add-job form straight away
+  const quick = location.hash.match(/^#addjob-(govt|private|walkin)$/);
+  if (quick) { view = "job"; history.replaceState(null, "", location.pathname); render().then(() => openJob(null, { kind: quick[1] })); }
+  else render();
 }
 $("#loginForm").onsubmit = async (e) => {
   e.preventDefault(); $("#loginErr").textContent = "";
@@ -578,28 +582,42 @@ async function delService(id) { if (!confirm(t("confirmDelete"))) return; await 
 
 // ---------- job vacancies ----------
 let JOBS = [];
-function openJob(id) {
-  const j = id ? JOBS.find((x) => x.id === id) : { kind: "govt", active: 1 };
+function openJob(id, opts = {}) {
+  const src = id ? JOBS.find((x) => x.id === id) : null;
+  // "copy" opens an existing job as a new one (same company, new dates)
+  const j = src ? { ...src, ...(opts.copy ? { start_date: "", end_date: "", advt_no: "", ext_key: null } : {}) } : { kind: opts.kind || "govt", active: 1 };
+  const editId = opts.copy ? null : id;
   const inp = (name, label, type = "text", extra = "") => `<div><label>${t(label)}</label><input name="${name}" type="${type}" ${extra} value="${esc(j[name])}"></div>`;
   const area = (name, label) => `<label>${t(label)}</label><textarea name="${name}">${esc(j[name])}</textarea>`;
-  openDlg(`<form id="jf"><h2>${id ? t("edit") : t("addJob")}</h2>
-    <div class="grid2"><div><label>${t("jobKind")}</label><select name="kind">${["govt", "private", "walkin"].map((k) => `<option value="${k}" ${j.kind === k ? "selected" : ""}>${t("job_" + k)}</option>`).join("")}</select></div>
+  openDlg(`<form id="jf"><h2>${editId ? t("edit") : t("addJob")}</h2>
+    <div class="grid2"><div><label>${t("jobKind")}</label><select name="kind">${["walkin", "private", "govt"].map((k) => `<option value="${k}" ${j.kind === k ? "selected" : ""}>${t("job_" + k)}</option>`).join("")}</select></div>
       ${inp("posts", "jobPosts", "number", 'min="0"')}</div>
+    <p class="muted small" id="walkHint" style="margin:8px 0 0" hidden>${t("walkinHint")}</p>
     <label>${t("jobTitle")} *</label><input name="title" required value="${esc(j.title)}">
     <div class="grid2">${inp("org", "jobOrg")}${inp("location", "jobLocation")}
       ${inp("age_min", "ageMin", "number", 'min="0" max="99"')}${inp("age_max", "ageMax", "number", 'min="0" max="99"')}
-      ${inp("start_date", "jobStart", "date")}${inp("end_date", "jobEnd", "date")}
-      ${inp("salary", "salary")}${inp("fee", "jobFee")}${inp("advt_no", "advtNo")}${inp("age_note", "ageNote")}</div>
+      ${inp("salary", "salary")}${inp("contact", "jobContact", "text", 'inputmode="tel"')}
+      <div data-govt>${inp("start_date", "jobStart", "date").replace(/^<div>|<\/div>$/g, "")}</div>${inp("end_date", "jobEnd", "date")}
+      <div data-govt>${inp("fee", "jobFee").replace(/^<div>|<\/div>$/g, "")}</div><div data-govt>${inp("advt_no", "advtNo").replace(/^<div>|<\/div>$/g, "")}</div>${inp("age_note", "ageNote")}</div>
     ${area("qualification", "jobQual")}${area("interview_info", "jobInterview")}${area("details", "jobDetails")}
     <div class="grid2">${inp("source_url", "jobSource", "url", 'placeholder="https://"')}${inp("apply_url", "jobApply", "url", 'placeholder="https://"')}</div>
     <label class="check"><input type="checkbox" name="active" ${j.active ? "checked" : ""}> ${t("active")}</label>
     <div class="err" id="ferr"></div>
-    <div class="actions">${id && isAdmin() ? `<button type="button" class="btn danger sm" onclick="delJob(${id})">${t("delete")}</button>` : ""}
+    <div class="actions">${editId && isAdmin() ? `<button type="button" class="btn danger sm" onclick="delJob(${editId})">${t("delete")}</button>` : ""}
+      ${editId ? `<button type="button" class="btn ghost sm" onclick="openJob(${editId}, { copy: true })">${t("copyJob")}</button>` : ""}
       <button type="button" class="btn ghost" onclick="closeDlg()">${t("cancel")}</button><button class="btn">${t("save")}</button></div></form>`);
-  $("#jf").onsubmit = async (ev) => {
+  const f = $("#jf");
+  const sync = () => {
+    const k = f.kind.value;
+    f.querySelectorAll("[data-govt]").forEach((el) => (el.hidden = k !== "govt"));
+    $("#walkHint").hidden = k !== "walkin";
+    f.end_date.required = k === "walkin";
+  };
+  f.kind.onchange = sync; sync();
+  f.onsubmit = async (ev) => {
     ev.preventDefault();
-    const f = ev.target, b = Object.fromEntries(new FormData(f)); b.active = f.active.checked;
-    try { await api(id ? "jobs/" + id : "jobs", { method: id ? "PUT" : "POST", body: b }); closeDlg(); render(); }
+    const b = Object.fromEntries(new FormData(f)); b.active = f.active.checked;
+    try { await api(editId ? "jobs/" + editId : "jobs", { method: editId ? "PUT" : "POST", body: b }); closeDlg(); render(); }
     catch (err) { $("#ferr").textContent = err.message; }
   };
 }
