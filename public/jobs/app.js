@@ -1,7 +1,7 @@
 // Gujarat job board: government, private and walk-in vacancies, no login
 const KINDS = ["govt", "private", "walkin"];
 const $ = (s) => document.querySelector(s);
-let JOBS = null, TODAY = "", SYNCED = "", CONTACT = {}, kind = "", query = "", withClosed = /^#j\d+$/.test(location.hash);
+let JOBS = null, MARKET = false, TODAY = "", SYNCED = "", CONTACT = {}, kind = "", query = "", withClosed = /^#j\d+$/.test(location.hash);
 
 const days = (d) => Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(TODAY + "T00:00:00Z")) / 864e5);
 const fact = (label, value, wide) => value ? `<div class="${wide ? "wide" : ""}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>` : "";
@@ -26,6 +26,46 @@ function contactButtons(j) {
   if (!p || j.closed) return "";
   return `<a class="btn sm" href="tel:+91${p}">${esc(t("callNow"))}</a>
     <a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/91${p}?text=${encodeURIComponent(t("waHello", { title: j.title }))}">WhatsApp</a>`;
+}
+// ---------- online private jobs (Adzuna), shown live and not saved ----------
+const CITIES = ["Gujarat", "Ahmedabad", "Surat", "Vadodara", "Rajkot", "Gandhinagar", "Bhavnagar", "Jamnagar", "Junagadh", "Anand", "Mehsana", "Bharuch", "Navsari", "Morbi", "Vapi"];
+const ON = { where: "Gujarat", walkin: false, page: 1, jobs: [], count: 0, loading: false, error: "", fetched: false, seq: 0 };
+const lakh = (n) => "₹" + Number(n).toLocaleString("en-IN");
+function onSalary(j) {
+  if (!j.salary_min && !j.salary_max) return "";
+  const r = j.salary_min && j.salary_max && j.salary_min !== j.salary_max ? lakh(j.salary_min) + " – " + lakh(j.salary_max) : lakh(j.salary_max || j.salary_min);
+  return `${r} ${t("perYear")}${j.salary_estimated ? " (" + t("estSalary") + ")" : ""}`;
+}
+function onCard(j) {
+  return `<article class="job"><div class="jh"><span class="kind k-online">${esc(t("job_online"))}</span>${j.posted ? `<span class="left">${esc(t("postedOn"))} ${esc(fmtDate(j.posted))}</span>` : ""}</div>
+    <h3>${esc(j.title)}</h3><div class="org">${esc([j.company, j.location].filter(Boolean).join(" · "))}</div>
+    <dl class="facts">${fact(t("salary"), onSalary(j))}${fact(t("jobType"), j.kind.replace(/_/g, " "))}</dl>
+    ${j.description ? `<p class="desc">${esc(j.description)}${j.description.length >= 690 ? "…" : ""}</p>` : ""}
+    <div class="jb"><a class="btn sm" target="_blank" rel="noopener nofollow" href="${esc(j.url)}">${esc(t("viewOnAdzuna"))} ↗</a></div></article>`;
+}
+function drawOnline() {
+  const ctl = `<div class="onctl"><label>${esc(t("cityLabel"))} <select id="onCity">${CITIES.map((c) => `<option ${c === ON.where ? "selected" : ""}>${c}</option>`).join("")}</select></label>
+    <label class="check"><input type="checkbox" id="onWalk" ${ON.walkin ? "checked" : ""}> ${esc(t("walkinOnly"))}</label></div>`;
+  const body = ON.jobs.map(onCard).join("") || (ON.loading ? "" : `<div class="card empty">${esc(ON.error || t("onlineNone"))}</div>`);
+  const more = ON.jobs.length < ON.count && ON.page < 5 && !ON.error ? `<button class="btn ghost" type="button" id="onMore">${esc(t(ON.loading ? "searching" : "loadMore"))}</button>` : "";
+  $("#list").innerHTML = `<p class="muted small">${esc(t("onlineSub"))}</p>${ctl}${body}${ON.loading && !ON.jobs.length ? `<div class="card empty">${esc(t("searching"))}</div>` : ""}${more}
+    <p class="onnote">${esc(t("onlineNote"))} <a href="https://www.adzuna.in/" target="_blank" rel="noopener">${esc(t("jobsByAdzuna"))}</a></p>`;
+  $("#onCity").onchange = (e) => { ON.where = e.target.value; loadOnline(true); };
+  $("#onWalk").onchange = (e) => { ON.walkin = e.target.checked; loadOnline(true); };
+  if ($("#onMore")) $("#onMore").onclick = () => loadOnline(false);
+}
+async function loadOnline(reset) {
+  if (reset) { ON.page = 0; ON.jobs = []; ON.count = 0; ON.error = ""; }
+  const mine = ++ON.seq; ON.loading = true; ON.fetched = true; drawOnline();
+  try {
+    const qs = new URLSearchParams({ where: ON.where, page: String(ON.page + 1), ...(query.trim() ? { what: query.trim() } : {}), ...(ON.walkin ? { walkin: "1" } : {}) });
+    const res = await fetch("/api/public/market-jobs?" + qs);
+    const d = await res.json().catch(() => ({}));
+    if (mine !== ON.seq) return;
+    if (!res.ok) throw new Error(d.error || "");
+    ON.page = d.page || ON.page + 1; ON.count = d.count || 0; ON.jobs = ON.jobs.concat(d.jobs || []); ON.error = "";
+  } catch (e) { if (mine !== ON.seq) return; ON.error = e.message || t("onlineFail"); }
+  ON.loading = false; if (kind === "online") drawOnline();
 }
 const needsDetails = (j) => j.auto && j.posts == null && !j.qualification && !j.salary;
 
@@ -64,9 +104,15 @@ function draw() {
   const shown = JOBS.filter((j) => (withClosed || !j.closed) && (!words.length ||
     words.every((w) => [j.title, j.org, j.location, j.qualification, j.advt_no, j.details].join(" ").toLowerCase().includes(w))));
   const count = (k) => shown.filter((j) => !k || j.kind === k).length;
-  $("#tabs").innerHTML = ["", ...KINDS].map((k) =>
-    `<button type="button" data-kind="${k}" class="${k === kind ? "active" : ""}">${esc(t(k ? "job_" + k : "allJobs"))} (${count(k)})</button>`).join("");
+  $("#tabs").innerHTML = ["", ...KINDS, ...(MARKET ? ["online"] : [])].map((k) =>
+    `<button type="button" data-kind="${k}" class="${k === kind ? "active" : ""}">${esc(t(k ? "job_" + k : "allJobs"))}${k === "online" ? "" : ` (${count(k)})`}</button>`).join("");
   $("#tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => { kind = b.dataset.kind; draw(); }));
+  document.querySelector(".jclosed").hidden = kind === "online";
+  if (kind === "online") {
+    $("#asof").textContent = ""; $("#synced").textContent = "";
+    if (!ON.fetched) loadOnline(true); else drawOnline();
+    return;
+  }
   const list = shown.filter((j) => !kind || j.kind === kind);
   $("#asof").textContent = t("jobsAsOf", { date: fmtDate(TODAY) });
   $("#synced").textContent = SYNCED ? t("jobsSynced", { time: new Date(SYNCED).toLocaleString(LANG === "gu" ? "gu-IN" : "en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) }) : "";
@@ -79,7 +125,7 @@ async function load() {
     const res = await fetch("/api/public/jobs" + (withClosed ? "?closed=1" : ""));
     if (!res.ok) throw new Error();
     const data = await res.json();
-    JOBS = data.jobs; TODAY = data.today; SYNCED = data.synced_at || ""; CONTACT = data.contact || {};
+    JOBS = data.jobs; TODAY = data.today; SYNCED = data.synced_at || ""; MARKET = !!data.market; CONTACT = data.contact || {};
     draw();
     const target = location.hash.match(/^#j(\d+)$/) && document.getElementById(location.hash.slice(1));
     if (target) { target.classList.add("flash"); target.scrollIntoView({ block: "center" }); }
@@ -147,6 +193,7 @@ fetch("/api/me", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : 
 
 $("#langSlot").innerHTML = langSwitchHTML();
 bindLangSwitch(draw);
-$("#q").oninput = (e) => { query = e.target.value; draw(); };
+let onTimer;
+$("#q").oninput = (e) => { query = e.target.value; if (kind === "online") { clearTimeout(onTimer); onTimer = setTimeout(() => loadOnline(true), 600); } else draw(); };
 $("#closed").onchange = (e) => { withClosed = e.target.checked; load(); };
 load();

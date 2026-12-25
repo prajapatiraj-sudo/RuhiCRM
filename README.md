@@ -49,3 +49,14 @@ npx wrangler secret put SESSION_SECRET   # any long random string
 ## Database changes
 
 Add a new numbered file in `migrations/` (e.g. `0005_something.sql`) and apply it with the migrations command above. Never edit an already-applied migration.
+
+### Online private jobs (Adzuna, optional)
+
+The jobs page gets an "Online jobs" tab with live private-sector search for Gujarat cities (and a walk-in-only filter) when two Worker
+secrets are set. Get a free key at https://developer.adzuna.com/ and run:
+
+    npx wrangler secret put ADZUNA_APP_ID
+    npx wrangler secret put ADZUNA_APP_KEY
+
+Results come from `src/market.js` (`/api/public/market-jobs`): cached 3 hours in KV, at most 200 Adzuna calls a day (free limit is 250), shown live and
+never saved or turned into share images (Adzuna's terms). The page shows "Jobs by Adzuna" and links each job to Adzuna. Without the secrets the tab is hidden.

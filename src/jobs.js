@@ -1,6 +1,7 @@
 // Gujarat job board: public list (no login) and team entry
 import { json, bad, str, int, bool, body } from "./util.js";
 import { syncOjas } from "./ojas.js";
+import { marketEnabled } from "./market.js";
 
 export const JOB_KINDS = ["govt", "private", "walkin"];
 const IST_TODAY = "date('now','+330 minutes')";
@@ -20,7 +21,7 @@ export async function publicJobs(env, reqUrl) {
     env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('shop_phone','shop_address','jobs_sync_at')"),
   ]);
   const s = Object.fromEntries(set.results.map((r) => [r.key, r.value]));
-  return json({ today: today.results[0].d, synced_at: s.jobs_sync_at || null, contact: { phone: s.shop_phone || "", address: s.shop_address || "" },
+  return json({ today: today.results[0].d, market: marketEnabled(env), synced_at: s.jobs_sync_at || null, contact: { phone: s.shop_phone || "", address: s.shop_address || "" },
     jobs: results.map((j) => ({ ...j, closed: !!j.closed })) });
 }
 
