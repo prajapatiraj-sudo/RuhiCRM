@@ -131,6 +131,7 @@ const I18N = {
     waRemark: "\n*Message:* {remark}",
     waSelf: "My application at *Ruhi Computer*\n*Service:* {service}\n*Tracking ID:* {code}\n\nTrack status: {track}\nSlip: {slip}",
     waPortal: "Apply online at *Ruhi Computer* — PAN card, online forms, printing, computer repair and more. English & ગુજરાતી.\n{url}\n📞 {phone}",
+    more: "More",
     dailyIncome: "Daily income", regDate: "Date", regType: "Income type", regChoose: "— Choose —", regNewType: "Add new type", regNewName: "New type name", regAmount: "Amount (₹)", regPayment: "Paid by", reg_cash: "Cash", reg_online: "Online", regSubmit: "Submit", regShare: "Share on WhatsApp", regPrint: "Print / PDF", regOwnOnly: "You see only the entries you added. Ask an admin to remove a wrong one.", regTypes: "Manage income types", regRemoveType: "Remove this income type from the list? Past entries stay.",
     // roles, team, income
     username: "Username", team: "Team", addUser: "Add user", role: "Role", roleAdmin: "Admin", roleStaff: "Staff",
@@ -290,6 +291,7 @@ const I18N = {
     userDeactivated: "આ યુઝરનું જૂનું કામ છે, તેથી કાઢવાને બદલે બંધ કરવામાં આવ્યા.",
     newRequestShop: "નવી અરજી", createdBy: "ભરનાર", online: "ગ્રાહક (ઓનલાઇન)", internal: "આંતરિક",
     colAmount: "રકમ", amountReceived: "મળેલી રકમ (₹)", amountHint: "ગ્રાહક પૈસા આપે ત્યારે લખો.", recordedBy: "લખનાર",
+    more: "વધુ",
     dailyIncome: "રોજની આવક", regDate: "તારીખ", regType: "આવકનો પ્રકાર", regChoose: "— પસંદ કરો —", regNewType: "નવો પ્રકાર ઉમેરો", regNewName: "નવા પ્રકારનું નામ", regAmount: "રકમ (₹)", regPayment: "ચુકવણી", reg_cash: "રોકડ", reg_online: "ઓનલાઇન", regSubmit: "સબમિટ", regShare: "WhatsApp પર શેર કરો", regPrint: "પ્રિન્ટ / PDF", regOwnOnly: "તમે ફક્ત તમારી ઉમેરેલી એન્ટ્રી જુઓ છો. ખોટી એન્ટ્રી કાઢવા એડમિનને કહો.", regTypes: "આવકના પ્રકાર", regRemoveType: "આ પ્રકાર યાદીમાંથી કાઢવો છે? જૂની એન્ટ્રી રહેશે.",
     income: "આવક", incomeHint: "ફક્ત એડમિન જોઈ શકે", incomeToday: "આજે", incomeYesterday: "ગઈકાલે", income7: "છેલ્લા 7 દિવસ", incomeMonth: "આ મહિને",
     incomeByStaff: "કોણે લીધા", incomeByDay: "દિવસ પ્રમાણે", incomeByService: "સેવા પ્રમાણે (આ મહિને)", entries: "એન્ટ્રી", today: "આજે", thisMonth: "આ મહિને",

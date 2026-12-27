@@ -15,19 +15,19 @@ async function registerView(m) {
   const box = (n, label) => `<div class="stat"><div class="ic" style="background:var(--ok-soft);color:var(--ok)">₹</div><div><b class="money">${rupees(n)}</b><span>${label}</span></div></div>`;
   const cell = (r, mode) => (r.mode === mode ? rupees(r.amount) : `<span class="muted">—</span>`);
 
+  const choice = (name, value, label, on) => `<label><input type="radio" name="${name}" value="${esc(value)}" required ${on ? "checked" : ""}><span>${esc(label)}</span></label>`;
   m.innerHTML = `<form id="regf" class="card noprint">
-      <div class="grid2">
-        <div><label>${t("regDate")}</label><input type="date" name="day" required max="${today()}" value="${regLast.day}"></div>
-        <div><label>${t("regType")}</label><select name="category" required><option value="">${t("regChoose")}</option>
-          ${regCats.map((c) => `<option ${c.name === regLast.category ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
-          <option value="+" ${regLast.category === "+" ? "selected" : ""}>＋ ${t("regNewType")}</option></select></div>
-        <div id="regNew" hidden><label>${t("regNewName")}</label><input name="custom" maxlength="60"></div>
-        <div><label>${t("regAmount")}</label><input name="amount" type="number" min="1" step="1" inputmode="numeric" required></div>
-        <div><label>${t("regPayment")}</label><div class="row">
-          ${["cash", "online"].map((k) => `<label class="check"><input type="radio" name="mode" value="${k}" ${regLast.mode === k ? "checked" : ""}> ${t("reg_" + k)}</label>`).join("")}</div></div>
-      </div>
+      <label class="lbl1">${t("regType")}</label>
+      <div class="choices">${regCats.map((c) => choice("category", c.name, c.name, c.name === regLast.category)).join("")}
+        ${choice("category", "+", "+ " + t("regNewType"), regLast.category === "+")}</div>
+      <div id="regNew" hidden><label>${t("regNewName")}</label><input name="custom" maxlength="60"></div>
+      <label>${t("regAmount")}</label><input name="amount" type="number" min="1" step="1" inputmode="numeric" placeholder="0" required>
+      <label>${t("regPayment")}</label>
+      <div class="choices seg">${["cash", "online"].map((k) => choice("mode", k, t("reg_" + k), regLast.mode === k)).join("")}</div>
+      <label>${t("regDate")}</label><input type="date" name="day" required max="${today()}" value="${regLast.day}">
       <div class="err" id="ferr"></div>
-      <div class="actions"><span class="muted small" id="regOk"></span><button class="btn">${t("regSubmit")}</button></div></form>
+      <button class="btn block lg" style="margin-top:16px">${t("regSubmit")}</button>
+      <div class="muted small" id="regOk" style="text-align:center;margin-top:8px"></div></form>
 
     <div class="row noprint" style="margin-bottom:12px">
       ${pills([["day", t("attDay")], ["month", t("attMonth")]], regMode, "regMode")}
@@ -39,7 +39,7 @@ async function registerView(m) {
     </div>
 
     <h3 class="printonly">${esc(t("shop"))} — ${esc(t("dailyIncome"))} — ${esc(regPeriod())}</h3>
-    <div class="stats">${box(sum.cash, t("reg_cash"))}${box(sum.online, t("reg_online"))}${box(sum.total, t("total"))}</div>
+    <div class="stats regstats">${box(sum.cash, t("reg_cash"))}${box(sum.online, t("reg_online"))}${box(sum.total, t("total"))}</div>
     ${isAdmin() ? "" : `<p class="muted small noprint">${t("regOwnOnly")}</p>`}
     <div class="card">${regRows.length ? `<div class="tblwrap"><table class="tbl reg"><thead><tr><th>${t("regType")}</th>
         <th class="num">${t("reg_cash")}</th><th class="num">${t("reg_online")}</th>${isAdmin() ? `<th class="noprint"></th>` : ""}</tr></thead>
@@ -56,13 +56,14 @@ async function registerView(m) {
       ${regCats.map((c) => `<button type="button" class="btn ghost sm" onclick="regDeleteCat(${c.id})">${esc(c.name)} ${icon("x", "sm")}</button>`).join("")}</div></details>` : ""}`;
 
   const f = $("#regf");
-  const syncNew = () => { const custom = f.category.value === "+"; $("#regNew").hidden = !custom; f.custom.required = custom; };
-  f.category.onchange = () => { syncNew(); (f.category.value === "+" ? f.custom : f.amount).focus(); };
+  const picked = () => f.querySelector("[name=category]:checked")?.value || "";
+  const syncNew = () => { const custom = picked() === "+"; $("#regNew").hidden = !custom; f.custom.required = custom; };
+  f.onchange = (ev) => { if (ev.target.name !== "category") return; syncNew(); (picked() === "+" ? f.custom : f.amount).focus(); };
   syncNew();
   f.onsubmit = async (ev) => {
     ev.preventDefault();
-    const btn = f.querySelector(".actions .btn"); btn.disabled = true; $("#ferr").textContent = ""; // no double entries
-    const b = { day: f.day.value, category: f.category.value === "+" ? f.custom.value : f.category.value, amount: f.amount.value, mode: f.mode.value };
+    const btn = f.querySelector("button.btn"); btn.disabled = true; $("#ferr").textContent = ""; // no double entries
+    const b = { day: f.day.value, category: picked() === "+" ? f.custom.value : picked(), amount: f.amount.value, mode: f.mode.value };
     try {
       const row = await api("register", { method: "POST", body: b });
       regLast = { day: row.day, category: row.category, mode: row.mode };

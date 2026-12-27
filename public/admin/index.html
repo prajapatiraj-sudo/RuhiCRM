@@ -25,16 +25,24 @@
   .pagehead h1 { margin:0; font-size:22px; flex:1; }
   main { padding:12px 24px 40px; max-width:1100px; }
   .mobilebar { display:none; }
+  .tabbar { display:none; }
   @media (max-width: 860px) {
-    .shell { grid-template-columns:1fr; }
+    .shell { display:block; }
     .side { display:none; }
     .mobilebar { display:block; background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
-    .mobilebar .top { display:flex; align-items:center; gap:10px; padding:10px 14px; }
-    .mobilebar nav { display:flex; gap:4px; overflow-x:auto; padding:0 10px 8px; }
-    .mobilebar nav button { display:flex; gap:6px; align-items:center; background:none; border:0; padding:8px 12px; border-radius:8px; color:var(--muted); font:inherit; font-weight:600; font-size:13.5px; white-space:nowrap; cursor:pointer; }
-    .mobilebar nav button.active { background:var(--brand-soft); color:var(--brand); }
-    .pagehead { padding:16px 14px 0; } main { padding:10px 14px 32px; }
+    .mobilebar .top { display:flex; align-items:center; gap:10px; padding:9px 14px; }
+    .mobilebar .brand { min-width:0; font-size:15px; white-space:nowrap; } .mobilebar .logo { flex:none; }
+    .mobilebar .lang-switch button { padding:5px 7px; font-size:12px; }
+    .tabbar { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); position:fixed; left:0; right:0; bottom:0; z-index:15; background:var(--surface); border-top:1px solid var(--line); padding:4px 4px calc(4px + env(safe-area-inset-bottom)); }
+    .tabbar button { display:flex; flex-direction:column; align-items:center; gap:2px; background:none; border:0; border-radius:10px; padding:6px 2px; color:var(--muted); font:inherit; font-size:11px; font-weight:600; line-height:1.3; cursor:pointer; min-width:0; }
+    .tabbar button span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tabbar button.active { color:var(--brand); background:var(--brand-soft); }
+    .pagehead { padding:14px 14px 0; gap:10px; } .pagehead h1 { font-size:20px; }
+    main { padding:10px 14px calc(88px + env(safe-area-inset-bottom)); }
   }
+  .menu { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+  .menu > * { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; padding:14px 6px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; text-decoration:none; }
+  .menu > .active { border-color:var(--brand); color:var(--brand); background:var(--brand-soft); }
   .files { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin-top:8px; }
   .file { border:1px solid var(--line); border-radius:10px; padding:6px; text-align:center; font-size:12px; text-decoration:none; color:var(--text); display:block; }
   .file img { width:100%; height:100px; object-fit:contain; background:#fff; border-radius:6px; display:block; margin-bottom:4px; }
@@ -74,6 +82,18 @@
   .whoami b { display:block; color:var(--ink); }
   .money { font-variant-numeric:tabular-nums; white-space:nowrap; }
   .income { border-top:3px solid var(--ok); }
+  #regf { max-width:640px; }
+  #regf > label:first-child, #regf .lbl1 { margin-top:0; }
+  .choices { display:flex; flex-wrap:wrap; gap:8px; }
+  .choices label { margin:0; cursor:pointer; }
+  .choices input { position:absolute; opacity:0; width:1px; height:1px; }
+  .choices span { display:block; padding:9px 14px; border:1px solid var(--line-2); border-radius:10px; font-size:14px; font-weight:600; background:var(--surface); color:var(--ink-2); }
+  .choices input:checked + span { background:var(--brand); border-color:var(--brand); color:var(--brand-ink); }
+  .choices input:focus-visible + span { outline:2px solid var(--brand); outline-offset:2px; }
+  .choices.seg label { flex:1; } .choices.seg span { text-align:center; }
+  #regf input[name=amount] { font-size:26px; font-weight:700; }
+  .regstats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .regstats .ic { display:none; }
   #main .tbl.reg { min-width:0; }
   .reg tr { cursor:default; } .reg .dayrow td { background:var(--surface-2); }
   .printonly { display:none; }
@@ -85,6 +105,23 @@
     .tblwrap { overflow:visible; margin:0; }
   }
   .linkbox code { background:var(--surface-2); padding:8px 10px; border-radius:8px; font-size:13px; word-break:break-all; flex:1; min-width:200px; }
+  @media (max-width: 600px) {
+    .stages { display:flex; overflow-x:auto; gap:8px; margin:0 -14px 12px; padding:2px 14px 6px; }
+    .stage { flex:none; min-width:104px; padding:8px 12px; }
+    .stage b { font-size:19px; }
+    .two { grid-template-columns:minmax(0,1fr); }
+    /* request list: one card per row instead of a sideways-scrolling table */
+    #main .tbl.cards { display:block; min-width:0; }
+    .cards thead { display:none; }
+    .cards tbody { display:block; }
+    .cards tr { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"who status" "what what" "money wa"; gap:4px 10px; align-items:center; padding:12px 18px; border-bottom:1px solid var(--line); }
+    #main .cards td { display:block; border:0; padding:0; text-align:left; }
+    #main .cards td.hide-sm { display:none; }
+    .cards td:nth-child(1) { grid-area:who; } .cards td:nth-child(2) { grid-area:what; } .cards td:nth-child(3) { grid-area:status; justify-self:end; }
+    .cards td:nth-child(7) { grid-area:money; font-weight:700; } .cards td:nth-child(8) { grid-area:wa; justify-self:end; }
+    #main .tblwrap table { min-width:0; }
+    .tblwrap .tbl th, .tblwrap .tbl td { padding-left:8px; padding-right:8px; }
+  }
 </style>
 </head>
 <body>
@@ -119,12 +156,12 @@
       <div class="mobilebar">
         <div class="top"><span class="brand grow"><span class="logo">RC</span><span data-i18n="shop"></span></span><span class="ls"></span>
           <button class="iconbtn" onclick="logout()" title="Logout" id="mLogout"></button></div>
-        <nav class="navlist"></nav>
       </div>
       <div class="pagehead"><h1 id="pageTitle"></h1><div id="pageActions" class="row"></div></div>
       <main id="main"></main>
     </div>
   </div>
+  <nav class="tabbar"></nav>
 </div>
 <dialog id="dlg"></dialog>
 
@@ -193,15 +230,27 @@ async function logout() { await api("logout", { method: "POST" }).catch(() => {}
 const ALL_VIEWS = [["dash", "grid", "dashboard"], ["reg", "pen", "dailyIncome"], ["req", "inbox", "requests"], ["enq", "chat", "enquiries"], ["cust", "users", "customers"], ["att", "clock", "attendance"], ["job", "briefcase", "manageJobs"],
   ["svc", "file", "services", 1], ["frm", "printer", "manageForms", 1], ["team", "lock", "team", 1], ["set", "gear", "settings", 1]]; // 4th item: admin only
 let VIEWS = ALL_VIEWS;
+const TABS = ["dash", "reg", "req", "cust"];
+function go(v) { if (dlg.open) closeDlg(); view = v; render(); window.scrollTo(0, 0); }
+function openMenu() {
+  const tools = [["/", "globe", "customerPortal"], ["/photo/", "camera", "photoMaker"], ["/forms/", "file", "govForms"], ["/jobs/", "briefcase", "jobsTitle"]];
+  openDlg(`<div class="dlg"><div class="row"><h2 class="grow">${t("more")}</h2><button class="iconbtn" onclick="closeDlg()" aria-label="${esc(t("close"))}">${icon("x")}</button></div>
+    <div class="muted small">${esc(ME.name)} · ${t(ME.role === "admin" ? "roleAdmin" : "roleStaff")}</div>
+    <div class="menu">${VIEWS.filter((x) => !TABS.includes(x[0])).map(([v, ic, k]) => `<button class="${view === v ? "active" : ""}" onclick="go('${v}')">${icon(ic)}${esc(t(k))}</button>`).join("")}</div>
+    <div class="menu">${tools.map(([href, ic, k]) => `<a href="${href}" target="_blank">${icon(ic)}${esc(t(k).replace(" ↗", ""))}</a>`).join("")}</div></div>`, openMenu);
+}
 function drawNav() {
   VIEWS = ALL_VIEWS.filter((x) => !x[3] || isAdmin());
   document.querySelectorAll(".navlist").forEach((nav) => {
     nav.innerHTML = VIEWS.map(([v, ic, k]) => `<button data-view="${v}" class="${view === v ? "active" : ""}">${icon(ic)}<span>${esc(t(k))}</span></button>`).join("");
-    nav.querySelectorAll("button").forEach((b) => (b.onclick = () => { view = b.dataset.view; render(); window.scrollTo(0, 0); }));
+    nav.querySelectorAll("button").forEach((b) => (b.onclick = () => go(b.dataset.view)));
   });
   $("#mLogout").innerHTML = icon("logout");
-  // Phones have no sidebar, so the two tools are also the last items of the top menu
-  $(".mobilebar .navlist").insertAdjacentHTML("beforeend", `<a class="btn ghost sm" href="/photo/" target="_blank">${icon("camera", "sm")} ${esc(t("photoMaker"))}</a><a class="btn ghost sm" href="/forms/" target="_blank">${icon("file", "sm")} ${esc(t("govForms"))}</a><a class="btn ghost sm" href="/jobs/" target="_blank">${icon("briefcase", "sm")} ${esc(t("jobsTitle"))}</a>`);
+  // Phones get a bottom bar: four everyday pages, everything else under "More"
+  const bar = $(".tabbar");
+  const tab = (v, ic, label) => `<button data-view="${v}" class="${view === v || (v === "more" && !TABS.includes(view)) ? "active" : ""}">${icon(ic)}<span>${esc(label)}</span></button>`;
+  bar.innerHTML = VIEWS.filter((x) => TABS.includes(x[0])).map(([v, ic, k]) => tab(v, ic, t(v === "reg" ? "income" : k))).join("") + tab("more", "grid", t("more"));
+  bar.querySelectorAll("button").forEach((b) => (b.onclick = () => (b.dataset.view === "more" ? openMenu() : go(b.dataset.view))));
   const cur = VIEWS.find((x) => x[0] === view);
   $("#pageTitle").textContent = t(cur[2]);
   const newReq = `<a class="btn sm" href="/">${icon("plus", "sm")} ${esc(t("newRequestShop"))}</a>`;
@@ -293,7 +342,7 @@ async function render() {
         <div class="row" style="margin-bottom:12px"><div class="grow" style="min-width:200px">${searchBox("req")}</div>
           <select style="width:auto;min-width:180px" onchange="reqService=this.value;render()"><option value="">${t("allServicesFilter")}</option>
             ${svcs.map((x) => `<option value="${x.id}" ${String(reqService) === String(x.id) ? "selected" : ""}>${esc(svcName(x))}</option>`).join("")}</select></div>
-        <div class="card">${list.length ? `<div class="tblwrap"><table class="tbl"><thead><tr>
+        <div class="card">${list.length ? `<div class="tblwrap"><table class="tbl cards"><thead><tr>
           <th>${t("colCustomer")}</th><th>${t("colService")}</th><th>${t("colStatus")}</th><th class="hide-sm">${t("colId")}</th><th class="hide-sm">${t("colDate")}</th><th class="hide-sm">${t("colUpdated")}</th><th class="num">${t("colAmount")}</th><th></th></tr></thead><tbody>
           ${list.map((r) => `<tr onclick="showRequest(${r.id})">
             <td><b>${esc(r.name)}</b><div class="muted small">${esc(r.phone)}</div></td>
