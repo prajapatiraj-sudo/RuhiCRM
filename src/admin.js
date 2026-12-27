@@ -4,6 +4,7 @@ import { hashPassword, OWNER } from "./auth.js";
 import { amount } from "./public.js";
 import { adminForms } from "./forms.js";
 import { adminJobs } from "./jobs.js";
+import { adminRegister } from "./register.js";
 
 const ENQ_STATUSES = ["new", "followup", "converted", "lost"];
 export const REQ_STATUSES = ["submitted", "in_review", "docs_needed", "in_progress", "completed", "rejected", "cancelled"];
@@ -91,6 +92,9 @@ export async function handleAdmin(req, env, url, seg, user) {
     || (seg[1] === "services" && method !== "GET") || (seg[1] === "forms" && method !== "GET") || (seg[1] === "settings" && method !== "GET")
     || (seg[1] === "attendance" && method === "PUT");
   if (adminOnly && !isAdmin) return bad("Only admin can do this", 403);
+
+  // ---------- daily income register ----------
+  if (seg[1] === "register") return adminRegister(req, env, url, seg, user);
 
   // ---------- attendance ----------
   if (seg[1] === "attendance") {
@@ -195,7 +199,8 @@ export async function handleAdmin(req, env, url, seg, user) {
       if (id === user.id) return bad("You cannot delete yourself");
       // Keep the user's name on past records: deactivate instead of deleting if they did any work
       const used = await db.prepare(`SELECT (SELECT COUNT(*) FROM service_requests WHERE created_by=?1 OR paid_by=?1)
-          + (SELECT COUNT(*) FROM request_events WHERE user_id=?1) n`).bind(id).first();
+          + (SELECT COUNT(*) FROM request_events WHERE user_id=?1)
+          + (SELECT COUNT(*) FROM income_entries WHERE created_by=?1) n`).bind(id).first();
       if (used.n) {
         await db.prepare("UPDATE users SET active=0, session_ver=session_ver+1 WHERE id=?").bind(id).run();
         return json({ ok: true, deactivated: true });

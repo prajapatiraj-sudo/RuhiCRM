@@ -74,6 +74,16 @@
   .whoami b { display:block; color:var(--ink); }
   .money { font-variant-numeric:tabular-nums; white-space:nowrap; }
   .income { border-top:3px solid var(--ok); }
+  #main .tbl.reg { min-width:0; }
+  .reg tr { cursor:default; } .reg .dayrow td { background:var(--surface-2); }
+  .printonly { display:none; }
+  @media print {
+    .side, .mobilebar, .pagehead, .noprint { display:none !important; }
+    .shell { display:block; } main { padding:0; max-width:none; }
+    .printonly { display:block; }
+    .stats .ic { display:none; } .card, .stat { box-shadow:none; }
+    .tblwrap { overflow:visible; margin:0; }
+  }
   .linkbox code { background:var(--surface-2); padding:8px 10px; border-radius:8px; font-size:13px; word-break:break-all; flex:1; min-width:200px; }
 </style>
 </head>
@@ -120,6 +130,7 @@
 
 <script src="/i18n.js"></script>
 <script src="/ui.js"></script>
+<script src="/admin/register.js"></script>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const ENQ = ["new", "followup", "converted", "lost"];
@@ -170,7 +181,7 @@ function showApp(me) {
   // Links like /admin/#addjob-walkin from the jobs page open the add-job form straight away
   const quick = location.hash.match(/^#addjob-(govt|private|walkin)$/);
   if (quick) { view = "job"; history.replaceState(null, "", location.pathname); render().then(() => openJob(null, { kind: quick[1] })); }
-  else render();
+  else { if (location.hash === "#income") { view = "reg"; history.replaceState(null, "", location.pathname); } render(); }
 }
 $("#loginForm").onsubmit = async (e) => {
   e.preventDefault(); $("#loginErr").textContent = "";
@@ -179,7 +190,7 @@ $("#loginForm").onsubmit = async (e) => {
 };
 async function logout() { await api("logout", { method: "POST" }).catch(() => {}); showLogin(); }
 
-const ALL_VIEWS = [["dash", "grid", "dashboard"], ["req", "inbox", "requests"], ["enq", "chat", "enquiries"], ["cust", "users", "customers"], ["att", "clock", "attendance"], ["job", "briefcase", "manageJobs"],
+const ALL_VIEWS = [["dash", "grid", "dashboard"], ["reg", "pen", "dailyIncome"], ["req", "inbox", "requests"], ["enq", "chat", "enquiries"], ["cust", "users", "customers"], ["att", "clock", "attendance"], ["job", "briefcase", "manageJobs"],
   ["svc", "file", "services", 1], ["frm", "printer", "manageForms", 1], ["team", "lock", "team", 1], ["set", "gear", "settings", 1]]; // 4th item: admin only
 let VIEWS = ALL_VIEWS;
 function drawNav() {
@@ -270,6 +281,8 @@ async function render() {
               <a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink("", portalShareText()))}">${icon("whatsapp", "sm")} ${t("sharePortal")}</a>
             </div></div>
         </div>`;
+    } else if (view === "reg") {
+      await registerView(m);
     } else if (view === "req") {
       const [list, st, svcs] = await Promise.all([
         api("requests?" + new URLSearchParams({ q: q.req, status: reqFilter, service: reqService })),
