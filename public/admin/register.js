@@ -16,20 +16,19 @@ async function registerView(m) {
   const cell = (r, mode) => (r.mode === mode ? rupees(r.amount) : `<span class="muted">—</span>`);
 
   const choice = (name, value, label, on) => `<label><input type="radio" name="${name}" value="${esc(value)}" required ${on ? "checked" : ""}><span>${esc(label)}</span></label>`;
-  m.innerHTML = `<form id="regf" class="card noprint">
+  m.innerHTML = `<div class="reggrid"><form id="regf" class="card noprint">
       <label class="lbl1">${t("regType")}</label>
       <div class="choices">${regCats.map((c) => choice("category", c.name, c.name, c.name === regLast.category)).join("")}
         ${choice("category", "+", "+ " + t("regNewType"), regLast.category === "+")}</div>
       <div id="regNew" hidden><label>${t("regNewName")}</label><input name="custom" maxlength="60"></div>
-      <label>${t("regAmount")}</label><input name="amount" type="number" min="1" step="1" inputmode="numeric" placeholder="0" required>
-      <label>${t("regPayment")}</label>
-      <div class="choices seg">${["cash", "online"].map((k) => choice("mode", k, t("reg_" + k), regLast.mode === k)).join("")}</div>
+      <div class="regrow"><div><label>${t("regAmount")}</label><input name="amount" type="number" min="1" step="1" inputmode="numeric" placeholder="0" required></div>
+        <div><label>${t("regPayment")}</label><div class="choices seg">${["cash", "online"].map((k) => choice("mode", k, t("reg_" + k), regLast.mode === k)).join("")}</div></div></div>
       <label>${t("regDate")}</label><input type="date" name="day" required max="${today()}" value="${regLast.day}">
       <div class="err" id="ferr"></div>
-      <button class="btn block lg" style="margin-top:16px">${t("regSubmit")}</button>
+      <button class="btn block lg" style="margin-top:12px">${t("regSubmit")}</button>
       <div class="muted small" id="regOk" style="text-align:center;margin-top:8px"></div></form>
 
-    <div class="row noprint" style="margin-bottom:12px">
+    <div class="regside"><div class="toolbar noprint">
       ${pills([["day", t("attDay")], ["month", t("attMonth")]], regMode, "regMode")}
       ${regMode === "month" ? `<input type="month" style="width:auto" value="${regMonth}" onchange="regMonth=this.value||regMonth;render()">`
         : `<input type="date" style="width:auto" value="${regDate}" onchange="regDate=this.value||regDate;render()">`}
@@ -41,7 +40,7 @@ async function registerView(m) {
     <h3 class="printonly">${esc(t("shop"))} — ${esc(t("dailyIncome"))} — ${esc(regPeriod())}</h3>
     <div class="stats regstats">${box(sum.cash, t("reg_cash"))}${box(sum.online, t("reg_online"))}${box(sum.total, t("total"))}</div>
     ${isAdmin() ? "" : `<p class="muted small noprint">${t("regOwnOnly")}</p>`}
-    <div class="card">${regRows.length ? `<div class="tblwrap"><table class="tbl reg"><thead><tr><th>${t("regType")}</th>
+    <div class="card scroll">${regRows.length ? `<div class="tblwrap"><table class="tbl reg"><thead><tr><th>${t("regType")}</th>
         <th class="num">${t("reg_cash")}</th><th class="num">${t("reg_online")}</th>${isAdmin() ? `<th class="noprint"></th>` : ""}</tr></thead>
       ${Object.entries(regGroup(regRows, "day")).reverse().map(([day, rows]) => {
         const s = regSum(rows);
@@ -53,7 +52,7 @@ async function registerView(m) {
       }).join("")}
       </table></div>` : emptyBox("file")}</div>
     ${isAdmin() ? `<details class="card noprint"><summary>${t("regTypes")}</summary><div class="row" style="margin-top:10px">
-      ${regCats.map((c) => `<button type="button" class="btn ghost sm" onclick="regDeleteCat(${c.id})">${esc(c.name)} ${icon("x", "sm")}</button>`).join("")}</div></details>` : ""}`;
+      ${regCats.map((c) => `<button type="button" class="btn ghost sm" onclick="regDeleteCat(${c.id})">${esc(c.name)} ${icon("x", "sm")}</button>`).join("")}</div></details>` : ""}</div></div>`;
 
   const f = $("#regf");
   const picked = () => f.querySelector("[name=category]:checked")?.value || "";

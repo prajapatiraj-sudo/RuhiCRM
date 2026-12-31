@@ -122,6 +122,81 @@
     #main .tblwrap table { min-width:0; }
     .tblwrap .tbl th, .tblwrap .tbl td { padding-left:8px; padding-right:8px; }
   }
+
+  /* ---------- one-screen layout ---------- */
+  main { max-width:1280px; width:100%; }
+  .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .toolbar .grow { min-width:200px; } .toolbar select { width:auto; min-width:170px; }
+  main > #sq { margin-bottom:10px; }
+  .pills i { font-style:normal; font-weight:700; margin-left:4px; opacity:.75; }
+  .tabs { display:inline-flex; align-self:flex-start; gap:2px; background:var(--surface-2); border-radius:10px; padding:3px; margin-bottom:12px; }
+  .tabs button { border:0; background:none; padding:7px 18px; border-radius:8px; font:inherit; font-size:13.5px; font-weight:600; color:var(--muted); cursor:pointer; }
+  .tabs button.active { background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:12px; }
+  .kpi { text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font:inherit; color:var(--ink); cursor:pointer; box-shadow:var(--shadow); min-width:0; }
+  .kpi:disabled { cursor:default; }
+  .kpi:not(:disabled):hover { border-color:var(--brand); }
+  .kpi b { display:block; font-size:24px; line-height:1.2; font-variant-numeric:tabular-nums; }
+  .kpi span { display:block; font-size:12.5px; color:var(--muted); line-height:1.35; }
+  .kpi.money b { color:var(--ok); } .kpi.warn { border-color:var(--warn); background:var(--warn-soft); }
+  .panes { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:12px; flex:1; min-height:0; }
+  .pane { display:flex; flex-direction:column; min-height:0; margin:0; }
+  .pane .pills { margin-bottom:8px; }
+  .when { white-space:nowrap; }
+  .v-dash > .card { margin-bottom:12px; }
+  .setgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr)); gap:14px; align-items:start; max-width:1000px; }
+  .reggrid { display:grid; grid-template-columns:minmax(0,420px) minmax(0,1fr); gap:14px; min-height:0; flex:1; }
+  .reggrid > #regf { margin:0; max-width:none; align-self:start; }
+  .regside { display:flex; flex-direction:column; min-height:0; min-width:0; }
+  .regside .pills { margin:0; } .regside .stats { margin-bottom:10px; } .regside .stat { padding:10px 14px; } .regside .stat b { font-size:20px; }
+  .regside > details { margin:0; padding:10px 14px; }
+  #regf label { margin:10px 0 5px; } #regf .choices { gap:6px; } #regf .choices span { padding:7px 11px; font-size:13.5px; }
+  #regf input { padding-top:8px; padding-bottom:8px; }
+  #regf { min-width:0; }
+  #regf .choices label { margin:0; position:relative; }
+  .side .links { display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; }
+  .side .foot .links a { font-size:12px; line-height:1.4; }
+  #setf label { margin:8px 0 4px; } #setf input, #setf textarea { padding-top:7px; padding-bottom:7px; } #setf textarea { min-height:40px; height:40px; }
+  #setf .sub { margin-top:10px; } #setf .actions { margin-top:8px; }
+  .regrow { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 10px; }
+  #regf .regrow input[name=amount] { font-size:20px; }
+  #regf .regrow .choices span { padding:10px 6px; }
+  @media (min-width:861px) and (min-height:560px) {
+    .shell { height:100dvh; min-height:0; }
+    .content { display:flex; flex-direction:column; height:100dvh; min-height:0; }
+    .side { height:100dvh; overflow-y:auto; }
+    .side nav button { padding:5px 12px; } .side .brand { padding-bottom:10px; } .side .foot { gap:4px; padding:4px 8px 0; } .side .foot a { font-size:13px; }
+    main { flex:1; min-height:0; overflow:auto; padding:10px 24px 16px; }
+    .pagehead { padding-top:14px; }
+    main.fill { display:flex; flex-direction:column; }
+    .fill > * { flex:none; }
+    .fill > .scroll, .fill > .panes, .fill > .reggrid { flex:1; min-height:0; }
+    .scroll { overflow:auto; min-height:0; }
+    .pane > .scroll, .regside > .scroll { flex:1; }
+    .card.scroll { margin:0; }
+    .scroll .tblwrap { overflow:visible; }
+    .scroll .tbl th { position:sticky; top:-18px; z-index:1; }
+    .v-reg .reggrid > #regf { overflow:auto; max-height:100%; }
+    .regside > .scroll { margin-bottom:8px; }
+  }
+  @media (max-width:860px) {
+    .panes, .reggrid { grid-template-columns:minmax(0,1fr); }
+    .kpis { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .kpi { padding:9px 10px; } .kpi b { font-size:18px; } .kpi span { font-size:11.5px; }
+  }
+  @media (max-width:600px) {
+    main > .pills, .toolbar + .pills, .v-req > .pills { flex-wrap:nowrap; overflow-x:auto; } .pills button { flex:none; }
+    .toolbar .grow { min-width:0; flex-basis:100%; }
+    #regf label:first-child { margin-top:0; }
+    #regf .choices:not(.seg) { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; } #regf .choices:not(.seg) label { flex:none; }
+  }
+  @media (max-width:600px) {
+    .v-req .toolbar { flex-wrap:nowrap; } .v-req .toolbar .grow { flex:1; } .v-req .toolbar select { min-width:0; width:42%; }
+    .pane .item .s:nth-child(3), .pane .item .avatar { display:none; }
+  }
+  @media print {
+    .shell, .content { height:auto; display:block; } main.fill, .reggrid, .regside { display:block; } .scroll { overflow:visible; }
+  }
 </style>
 </head>
 <body>
@@ -145,10 +220,12 @@
       <div class="foot">
         <div class="whoami small"></div>
         <span class="ls"></span>
-        <a href="/" target="_blank" class="muted"><span data-i18n="customerPortal"></span></a>
-        <a href="/photo/" target="_blank" class="muted"><span data-i18n="photoMaker"></span></a>
-        <a href="/forms/" target="_blank" class="muted"><span data-i18n="govForms"></span></a>
-        <a href="/jobs/" target="_blank" class="muted"><span data-i18n="jobsTitle"></span></a>
+        <div class="links">
+          <a href="/" target="_blank" class="muted"><span data-i18n="customerPortal"></span></a>
+          <a href="/photo/" target="_blank" class="muted"><span data-i18n="photoMaker"></span></a>
+          <a href="/forms/" target="_blank" class="muted"><span data-i18n="govForms"></span></a>
+          <a href="/jobs/" target="_blank" class="muted"><span data-i18n="jobsTitle"></span></a>
+        </div>
         <button class="btn ghost sm" onclick="logout()"><span data-i18n="logout"></span></button>
       </div>
     </aside>
@@ -174,7 +251,7 @@ const ENQ = ["new", "followup", "converted", "lost"];
 const REQ = ["submitted", "in_review", "docs_needed", "in_progress", "completed", "rejected", "cancelled"];
 const SOURCES = ["Walk-in", "Phone", "WhatsApp", "Website", "Instagram", "Facebook", "Google", "Reference", "Other"];
 const today = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
-let view = "dash", enqFilter = "", reqFilter = "open", reqService = "", q = { enq: "", cust: "", req: "" };
+let dashTab = "work", dashSide = "follow", view = "dash", enqFilter = "", reqFilter = "open", reqService = "", q = { enq: "", cust: "", req: "" };
 let SETTINGS = {}, STATS = null, ME = null;
 const isAdmin = () => ME?.role === "admin";
 const rupees = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
@@ -293,9 +370,12 @@ const pills = (items, cur, setter) => `<div class="pills">${items.map(([k, label
   `<button class="${cur === k ? "active" : ""}" onclick="${setter}='${k}';render()">${label}</button>`).join("")}</div>`;
 const searchBox = (key) => `<input placeholder="${esc(t("search"))}" value="${esc(q[key])}" oninput="q.${key}=this.value;debounce(render)" id="sq">`;
 
+const FILL = ["dash", "reg", "req", "enq", "cust", "svc", "job", "frm", "team"];
 async function render() {
   drawNav();
   const m = $("#main");
+  // "fill" pages fit the window on a computer: the page stays still and only the list scrolls
+  m.className = "v-" + view + (FILL.includes(view) && !(view === "dash" && dashTab === "reports") ? " fill" : "");
   try {
     if (view === "dash") {
       const [st, due, reqs, att] = await Promise.all([api("stats"), api("enquiries?due=1"), api("requests?status=open"), ME.id ? api("attendance/me") : null]);
@@ -303,35 +383,35 @@ async function render() {
       const cnt = Object.fromEntries(st.requests.map((r) => [r.status, r.n]));
       const openReq = REQ.filter((x) => !["completed", "rejected", "cancelled"].includes(x)).reduce((a, x) => a + (cnt[x] || 0), 0);
       const p = st.period || {};
-      const statBox = (ic, n, label, style = "") => `<div class="stat"><div class="ic" style="${style}">${icon(ic)}</div><div><b>${n ?? 0}</b><span>${label}</span></div></div>`;
-      m.innerHTML = (att ? attCard(att) : "") + (st.income ? incomeHTML(st.income) : "") + `<div class="stats">
-        ${statBox("inbox", openReq, t("openRequests"))}
-        ${statBox("plus", p.today, t("todayNew"), "background:var(--violet-soft);color:var(--violet)")}
-        ${statBox("checkCircle", p.completed_month, t("completedMonth"), "background:var(--ok-soft);color:var(--ok)")}
-        ${statBox("clock", st.dueToday, t("followupsDue"), "background:var(--warn-soft);color:var(--warn)")}
-        ${statBox("users", st.customers, t("totalCustomers"), "background:var(--grey-soft);color:var(--ink-2)")}</div>
-
+      const tile = (label, n, go, tone = "") => `<button type="button" class="kpi ${tone}" ${go ? `onclick="${go}"` : "disabled"}><b>${n ?? 0}</b><span>${esc(label)}</span></button>`;
+      const toReq = "reqFilter='open';reqService='';go('req')";
+      const tabs = `<div class="tabs">${[["work", t("dashToday")], ["reports", t("dashReports")]].map(([k, l]) => `<button type="button" class="${dashTab === k ? "active" : ""}" onclick="dashTab='${k}';render()">${esc(l)}</button>`).join("")}</div>`;
+      const kpis = `<div class="kpis">
+        ${st.income ? tile(t("incomeToday"), rupees(st.income.today), "go('reg')", "money") + tile(t("incomeMonth"), rupees(st.income.month), "dashTab='reports';render()", "money") : ""}
+        ${tile(t("openRequests"), openReq, toReq)}
+        ${tile(t("followupsDue"), st.dueToday, "go('enq')", st.dueToday ? "warn" : "")}
+        ${tile(t("todayNew"), p.today, toReq)}
+        ${tile(t("completedMonth"), p.completed_month, "reqFilter='completed';go('req')")}</div>`;
+      if (dashTab === "work") {
+        const side = [["follow", t("todaysFollowups")], ["activity", t("recentActivity")]];
+        const activity = st.activity.map((e) => `<div class="act" onclick="showRequest(${e.request_id})"><span class="dot" style="background:${STAGE_COLORS[e.status] || "var(--line-2)"}"></span>
+              <div class="grow"><b>${esc(e.name)}</b> · ${esc(svcName(e))}<div class="muted small">${e.status ? t("st_" + e.status) : ""}${e.status && e.note ? " · " : ""}${esc(e.note && e.note !== "Request received" ? e.note : "")} ${e.is_public ? "" : "(staff)"}</div></div>
+              <span class="muted small when">${fmtDateTime(e.created_at)}</span></div>`).join("") || emptyBox("activity");
+        m.innerHTML = tabs + (att ? attCard(att) : "") + kpis + `<div class="panes">
+          <section class="card pane"><div class="card-head"><h3 class="grow">${t("latestRequests")}</h3><a href="#" onclick="${toReq};return false" class="small">${t("all")} →</a></div>
+            <div class="scroll">${reqs.slice(0, 30).map(reqItem).join("") || emptyBox("inbox")}</div></section>
+          <section class="card pane"><div class="pills">${side.map(([k, l]) => `<button type="button" class="${dashSide === k ? "active" : ""}" onclick="dashSide='${k}';render()">${esc(l)}</button>`).join("")}</div>
+            <div class="scroll">${dashSide === "follow" ? due.map(enqItem).join("") || emptyBox("clock", t("noFollowups")) : activity}</div></section></div>`;
+      } else {
+        m.innerHTML = tabs + (st.income ? incomeHTML(st.income) : "") + `
         <div class="card"><div class="card-head"><h3 class="grow">${t("stageOverview")}</h3>
           <span class="muted small">${t("totalRequests")}: <b>${p.total || 0}</b> · ${t("thisWeek")}: <b>${p.week || 0}</b> · ${t("completedToday")}: <b>${p.completed_today || 0}</b></span></div>
           ${stageTiles(cnt, null)}</div>
-
         <div class="two">
-          <div class="card"><div class="card-head"><h3 class="grow">${t("latestRequests")}</h3><a href="#" onclick="reqFilter='open';reqService='';view='req';render();return false" class="small">${t("all")} →</a></div>
-            ${reqs.slice(0, 8).map(reqItem).join("") || emptyBox("inbox")}</div>
-          <div class="card"><div class="card-head"><h3 class="grow">${t("recentActivity")}</h3></div>
-            ${st.activity.map((e) => `<div class="act" onclick="showRequest(${e.request_id})"><span class="dot" style="background:${STAGE_COLORS[e.status] || "var(--line-2)"}"></span>
-              <div class="grow"><b>${esc(e.name)}</b> · ${esc(svcName(e))}<div class="muted small">${e.status ? t("st_" + e.status) : ""}${e.status && e.note ? " · " : ""}${esc(e.note && e.note !== "Request received" ? e.note : "")} ${e.is_public ? "" : "(staff)"}</div></div>
-              <span class="muted small" style="white-space:nowrap">${fmtDateTime(e.created_at)}</span></div>`).join("") || emptyBox("activity")}</div>
-        </div>
-
-        <div class="card" style="margin-top:14px"><div class="card-head"><h3 class="grow">${t("serviceReport")}</h3></div>
-          ${st.byService.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>${t("colService")}</th><th class="num">${t("total")}</th><th class="num">${t("open")}</th><th class="num">${t("st_completed")}</th><th class="hide-sm"></th></tr></thead><tbody>
-          ${st.byService.map((x) => `<tr onclick="reqService='${x.id}';reqFilter='';view='req';render()"><td>${esc(svcName(x))}</td><td class="num"><b>${x.total}</b></td><td class="num">${x.open}</td><td class="num">${x.completed}</td>
-            <td class="hide-sm" style="width:140px"><div class="bar-mini"><div style="width:${x.total ? Math.round((x.completed / x.total) * 100) : 0}%"></div></div></td></tr>`).join("")}
+          <div class="card"><div class="card-head"><h3 class="grow">${t("serviceReport")}</h3></div>
+          ${st.byService.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>${t("colService")}</th><th class="num">${t("total")}</th><th class="num">${t("open")}</th><th class="num">${t("st_completed")}</th></tr></thead><tbody>
+          ${st.byService.map((x) => `<tr onclick="reqService='${x.id}';reqFilter='';view='req';render()"><td>${esc(svcName(x))}</td><td class="num"><b>${x.total}</b></td><td class="num">${x.open}</td><td class="num">${x.completed}</td></tr>`).join("")}
           </tbody></table></div>` : emptyBox("grid")}</div>
-
-        <div class="two" style="margin-top:14px">
-          <div class="card"><div class="card-head"><h3 class="grow">${t("todaysFollowups")}</h3></div>${due.map(enqItem).join("") || emptyBox("clock", t("noFollowups"))}</div>
           <div class="card"><div class="card-head"><h3 class="grow">${t("portalLink")}</h3></div>
             <div class="linkbox"><code>${esc(PORTAL)}</code></div>
             <div class="row" style="margin-top:10px">
@@ -339,6 +419,7 @@ async function render() {
               <a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink("", portalShareText()))}">${icon("whatsapp", "sm")} ${t("sharePortal")}</a>
             </div></div>
         </div>`;
+      }
     } else if (view === "reg") {
       await registerView(m);
     } else if (view === "req") {
@@ -347,11 +428,14 @@ async function render() {
         api("stats"), api("services")]);
       STATS = st;
       const cnt = Object.fromEntries(st.requests.map((r) => [r.status, r.n]));
-      m.innerHTML = stageTiles(cnt, reqFilter, true) + `
-        <div class="row" style="margin-bottom:12px"><div class="grow" style="min-width:200px">${searchBox("req")}</div>
+      const open = REQ.filter((x) => !["completed", "rejected", "cancelled"].includes(x)).reduce((a, x) => a + (cnt[x] || 0), 0);
+      const chips = [["open", t("open"), open], ["", t("all"), Object.values(cnt).reduce((a, n) => a + n, 0)],
+        ...REQ.filter((x) => cnt[x] || reqFilter === x).map((x) => [x, t("st_" + x), cnt[x] || 0])];
+      m.innerHTML = pills(chips.map(([k, l, n]) => [k, `${esc(l)} <i>${n}</i>`]), reqFilter, "reqFilter") + `
+        <div class="toolbar"><div class="grow">${searchBox("req")}</div>
           <select style="width:auto;min-width:180px" onchange="reqService=this.value;render()"><option value="">${t("allServicesFilter")}</option>
             ${svcs.map((x) => `<option value="${x.id}" ${String(reqService) === String(x.id) ? "selected" : ""}>${esc(svcName(x))}</option>`).join("")}</select></div>
-        <div class="card">${list.length ? `<div class="tblwrap"><table class="tbl cards"><thead><tr>
+        <div class="card scroll">${list.length ? `<div class="tblwrap"><table class="tbl cards"><thead><tr>
           <th>${t("colCustomer")}</th><th>${t("colService")}</th><th>${t("colStatus")}</th><th class="hide-sm">${t("colId")}</th><th class="hide-sm">${t("colDate")}</th><th class="hide-sm">${t("colUpdated")}</th><th class="num">${t("colAmount")}</th><th></th></tr></thead><tbody>
           ${list.map((r) => `<tr onclick="showRequest(${r.id})">
             <td><b>${esc(r.name)}</b><div class="muted small">${esc(r.phone)}</div></td>
@@ -366,25 +450,24 @@ async function render() {
     } else if (view === "enq") {
       const list = await api("enquiries?" + new URLSearchParams({ q: q.enq, ...(enqFilter ? { status: enqFilter } : {}) }));
       m.innerHTML = pills([["", t("all")], ...ENQ.map((s) => [s, t("en_" + s)])], enqFilter, "enqFilter") + searchBox("enq") +
-        `<div class="card" style="margin-top:10px">${list.map(enqItem).join("") || `<div class="empty">${t("nothing")}</div>`}</div>`;
+        `<div class="card scroll">${list.map(enqItem).join("") || `<div class="empty">${t("nothing")}</div>`}</div>`;
     } else if (view === "cust") {
       const list = await api("customers?q=" + encodeURIComponent(q.cust));
       m.innerHTML = `${searchBox("cust")}
-        <div class="card" style="margin-top:10px">${list.map((c) => `<div class="item" onclick="showCustomer(${c.id})">
+        <div class="card scroll">${list.map((c) => `<div class="item" onclick="showCustomer(${c.id})">
           <div class="avatar">${initials(c.name)}</div><div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${esc(c.phone || "")} ${c.email ? "· " + esc(c.email) : ""}</div></div>
           <span class="s">${c.request_count} · ${c.enquiry_count}</span></div>`).join("") || `<div class="empty">${t("nothing")}</div>`}</div>`;
     } else if (view === "svc") {
       const list = await api("services");
-      m.innerHTML = `<div class="card">${list.map((s) => `<div class="item" onclick="openService(${s.id})">
+      m.innerHTML = `<div class="card scroll">${list.map((s) => `<div class="item" onclick="openService(${s.id})">
           <div class="avatar" style="border-radius:12px">${icon(svcIcon(s))}</div><div class="grow"><div class="t">${esc(svcName(s))} ${s.active ? "" : `<span class="badge">off</span>`}${s.is_custom ? ` <span class="badge b-new">Other</span>` : ""}</div>
           <div class="s">${s.fee != null ? "₹" + s.fee + " · " : ""}${t("documents")}: ${s.docs.length}${s.needs_photo ? " · " + t("photo") : ""}${s.needs_signature ? " · " + t("signature") : ""}</div></div>
           <span class="s">${s.nreq} ${t("requests")}</span></div>`).join("") || `<div class="empty">${t("nothing")}</div>`}</div>`;
     } else if (view === "job") {
       const [list, st] = await Promise.all([api("jobs"), api("settings")]);
       JOBS = list;
-      m.innerHTML = `<p class="muted small" style="margin-top:0">${t("jobsHintAdmin")} ${t("syncHint")}</p>
-        <div class="row" style="margin-bottom:12px"><button class="btn soft sm" id="syncBtn" onclick="syncJobs()">${icon("activity", "sm")} ${t("syncNow")}</button>
-          <span class="muted small">${st.jobs_sync_at ? t("syncLast") + ": " + fmtDateTime(st.jobs_sync_at.replace("T", " ").slice(0, 19)) + " · " + esc(st.jobs_sync_msg || "") : ""}</span></div><div class="card">${JOBS.map((j) => {
+      m.innerHTML = `<div class="toolbar" title="${esc(t("jobsHintAdmin") + " " + t("syncHint"))}"><button class="btn soft sm" id="syncBtn" onclick="syncJobs()">${icon("activity", "sm")} ${t("syncNow")}</button>
+          <span class="muted small">${st.jobs_sync_at ? t("syncLast") + ": " + fmtDateTime(st.jobs_sync_at.replace("T", " ").slice(0, 19)) + " · " + esc(st.jobs_sync_msg || "") : ""}</span></div><div class="card scroll">${JOBS.map((j) => {
         const closed = j.end_date && j.end_date < today();
         return `<div class="item" onclick="openJob(${j.id})"><div class="avatar" style="border-radius:12px">${icon("briefcase")}</div><div class="grow">
           <div class="t">${esc(j.title)} ${j.active ? "" : `<span class="badge">${t("hidden")}</span>`}${closed ? ` <span class="badge">${t("closedBadge")}</span>` : ""}${j.auto ? ` <span class="badge b-new">${t("autoBadge")}</span>` : ""}${j.auto && j.posts == null && !j.qualification ? ` <span class="badge" style="background:var(--warn-soft);color:var(--warn)">${t("needsDetails")}</span>` : ""}</div>
@@ -392,12 +475,12 @@ async function render() {
       }).join("") || emptyBox("briefcase")}</div>`;
     } else if (view === "frm") {
       FORMS = await api("forms");
-      m.innerHTML = `<div class="card">${FORMS.map((f) => `<div class="item" onclick="openForm(${f.id})">
+      m.innerHTML = `<div class="card scroll">${FORMS.map((f) => `<div class="item" onclick="openForm(${f.id})">
           <div class="avatar" style="border-radius:12px">${icon("file")}</div><div class="grow"><div class="t">${esc((LANG === "gu" && f.name_gu) || f.name_en)} ${f.active ? "" : `<span class="badge">${t("hidden")}</span>`}${f.url ? "" : ` <span class="badge b-new">${t("noPdf")}</span>`}</div>
           <div class="s">${t("cat_" + f.cat)}${f.checked_on ? " · " + t("lastChecked") + ": " + fmtDate(f.checked_on) : ""}</div></div></div>`).join("") || emptyBox("file")}</div>`;
     } else if (view === "team") {
       const list = await api("users");
-      m.innerHTML = `<div class="card"><p class="muted small" style="margin-top:0">${t("teamHint")}</p>
+      m.innerHTML = `<div class="card scroll"><p class="muted small" style="margin-top:0">${t("teamHint")}</p>
         ${list.map((u) => `<div class="item" onclick="openUser(${u.id})"><div class="avatar">${initials(u.name)}</div>
           <div class="grow"><div class="t">${esc(u.name)} ${u.active ? "" : `<span class="badge">${t("inactive")}</span>`}</div>
           <div class="s">${esc(u.username)} · ${u.last_login_at ? t("lastLogin") + ": " + fmtDateTime(u.last_login_at) : t("neverLoggedIn")}</div></div>
@@ -427,7 +510,7 @@ async function render() {
           </tbody></table></div>` : emptyBox("clock")}</div>`;
     } else if (view === "set") {
       const st = await api("settings");
-      m.innerHTML = `<form id="setf" class="card" style="max-width:520px"><h3 style="margin:0">${t("settings")}</h3>
+      m.innerHTML = `<div class="setgrid"><form id="setf" class="card"><h3 style="margin:0">${t("settings")}</h3>
         <p class="muted small">${t("settingsHint")}</p>
         <label>${t("shopPhone")}</label><input name="shop_phone" inputmode="tel" value="${esc(st.shop_phone)}">
         <label>${t("shopEmail")}</label><input name="shop_email" type="email" value="${esc(st.shop_email)}">
@@ -439,8 +522,8 @@ async function render() {
           <div style="align-self:end"><button type="button" class="btn soft sm" id="useLoc">${icon("activity", "sm")} ${t("useMyLocation")}</button></div></div>
         <div class="err" id="locErr"></div>
         <div class="actions"><span class="muted small" id="setok"></span><button class="btn">${t("save")}</button></div></form>
-        <div class="card" style="max-width:520px"><h3>${t("portalLink")}</h3><div class="linkbox" style="margin-top:8px"><code>${esc(PORTAL)}</code></div>
-          <div class="row" style="margin-top:10px"><a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink("", portalShareText()))}">${icon("whatsapp", "sm")} ${t("sharePortal")}</a></div></div>`;
+        <div class="card"><h3>${t("portalLink")}</h3><div class="linkbox" style="margin-top:8px"><code>${esc(PORTAL)}</code></div>
+          <div class="row" style="margin-top:10px"><a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink("", portalShareText()))}">${icon("whatsapp", "sm")} ${t("sharePortal")}</a></div></div></div>`;
       $("#useLoc").onclick = async (ev) => {
         const b = ev.currentTarget; b.disabled = true; $("#locErr").textContent = "";
         try { const p = await getPosition(); $("#setf").shop_lat.value = p.coords.latitude.toFixed(6); $("#setf").shop_lng.value = p.coords.longitude.toFixed(6); }

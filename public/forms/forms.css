@@ -18,3 +18,18 @@
   .frow { flex-direction: column; align-items: stretch; gap: 8px; }
   .fbtns .btn { flex: 1; }
 }
+
+/* compact: two columns on a computer, one line per form on a phone */
+main.container > p { margin: 4px 0; }
+#list h2 { margin: 12px 0 6px; font-size: 14px; }
+@media (min-width: 900px) {
+  #list .card { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  .frow:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+}
+.frow { padding: 8px 0; } .frow .t { font-size: 14px; line-height: 1.35; }
+.fbtns .btn { padding: 6px 10px; }
+@media (max-width: 1150px) { .fbtns .btn.ghost { font-size: 0; gap: 0; } }
+@media (max-width: 620px) {
+  .frow { flex-direction: row; align-items: center; }
+  .fbtns { flex-direction: column; } .fbtns .btn { flex: none; font-size: 12px; } .fbtns .btn.ghost { font-size: 0; }
+}

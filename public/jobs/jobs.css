@@ -38,3 +38,15 @@
 .onnote { font-size: 12.5px; color: var(--muted); margin: 14px 0 0; }
 .onnote a { color: inherit; font-weight: 600; }
 .job .desc { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; }
+
+/* compact cards, two across on a computer */
+#synced { display: none; }
+#asof { margin: 4px 0 10px; }
+@media (min-width: 900px) { #list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } #list > .job { margin: 0; } #list > .empty, #list > .onctl, #list > .onnote, #list > :only-child { grid-column: 1 / -1; } #list { margin-bottom: 12px; } }
+.job { padding: 14px; display: flex; flex-direction: column; }
+.job h3 { font-size: 15.5px; }
+.facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin-top: 10px; }
+.facts dd { font-size: 13.5px; }
+.facts .wide dd, .job .note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.job:hover .facts .wide dd, .job:active .facts .wide dd, .job:hover .note, .job:active .note { -webkit-line-clamp: unset; }
+.jb { margin-top: auto; padding-top: 10px; }
