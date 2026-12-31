@@ -196,7 +196,16 @@ const waBtn = (r) => `<a class="wa-ic" title="${esc(t("waUpdate"))}" target="_bl
 const portalShareText = () => tl(LANG, "waPortal", { url: PORTAL, phone: SETTINGS.shop_phone || "" });
 let reopen = null; // dialog to re-render on language change
 
-async function api(path, opts = {}) {
+// A second tap on Save while the first is still being sent must not create another record,
+// so an identical change that is already on its way is shared instead of sent again.
+const sending = new Map();
+function api(path, opts = {}) {
+  if (!opts.method || opts.method === "GET") return send(path, opts);
+  const key = opts.method + " " + path + " " + JSON.stringify(opts.body);
+  if (!sending.has(key)) sending.set(key, send(path, opts).finally(() => sending.delete(key)));
+  return sending.get(key);
+}
+async function send(path, opts) {
   const res = await fetch("/api/" + path, { method: opts.method || "GET", headers: { "content-type": "application/json" },
     body: opts.body ? JSON.stringify(opts.body) : undefined, credentials: "same-origin" });
   const data = await res.json().catch(() => ({}));
