@@ -20,7 +20,7 @@ let mode = "auto", items = [], selected = -1, layout = null;
 let step = 1, loadId = 0;
 
 const photo = document.createElement("canvas"); // final passport photo at 300 DPI
-const sheet = document.createElement("canvas"); // final 4x6 sheet at 300 DPI
+const sheet = document.createElement("canvas"); // final print sheet at 300 DPI
 
 const canvasOf = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 const source = () => cutout || img;
@@ -28,7 +28,7 @@ const srcW = () => img.naturalWidth;
 const srcH = () => img.naturalHeight;
 const aspect = () => size.w / size.h;
 const rad = () => ((edit.angle + edit.straighten) * Math.PI) / 180;
-const paper = () => Core.PAPER[$("#orient").value];
+const paper = () => Core.paper($("#paperSel").value, $("#orient").value);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 // Show a translated message and remember its key, so it changes with the language
 function say(el, key, vars) {
@@ -116,12 +116,12 @@ function renderPhoto() {
   ctx.drawImage(layer, 0, 0);
 }
 
-// ---------- 4x6 sheet ----------
+// ---------- print sheet ----------
 const gapPx = () => Core.mmToPx(clamp(Number($("#gap").value) || 0, 0, 10));
 const marginPx = () => Core.mmToPx(clamp(Number($("#margin").value) || 0, 0, 10));
 
 function computeLayout() {
-  layout = Core.fit(paper(), Core.mmToPx(size.w), Core.mmToPx(size.h), gapPx(), marginPx());
+  layout = Core.fit(Core.usable(paper()), Core.mmToPx(size.w), Core.mmToPx(size.h), gapPx(), marginPx());
   const countBox = $("#count");
   countBox.max = layout.count;
   if (mode === "auto") items = Core.positions(paper(), layout, layout.count);
@@ -174,19 +174,20 @@ function updateTexts() {
   $("#dims").textContent = `${+size.w.toFixed(1)} × ${+size.h.toFixed(1)} mm · ${w} × ${h} px`;
   const p = paper(), info = $("#layoutInfo");
   if (!layout.count) {
-    info.innerHTML = `<span class="warn">${t("pNoRoom")}</span>`;
+    info.innerHTML = `<span class="warn">${t("pNoRoom", { paper: p.label })}</span>`;
   } else {
     const reduced = layout.gap < gapPx() || layout.margin < marginPx();
     info.textContent = t("pMax", { n: layout.count, c: layout.cols, r: layout.rows }) + (layout.rotated ? t("pSideways") : "") +
       (reduced ? t("pReduced", { g: +Core.pxToMm(layout.gap).toFixed(1), m: +Core.pxToMm(layout.margin).toFixed(1) }) : "") + ".";
   }
   const overlap = mode === "manual" && anyOverlap();
-  $("#sheetInfo").innerHTML = t("pSheet", { n: items.length, w: p.w, h: p.h, wi: p.w / 300, hi: p.h / 300 }) +
+  $("#sheetInfo").innerHTML = t("pSheet", { n: items.length, paper: p.label, w: p.w, h: p.h }) +
     (overlap ? ` <span class="warn">· ${t("pOverlap")}</span>` : "");
   // Tell the user which way to set the page before printing
   const dir = $("#orient").value === "portrait" ? "Portrait" : "Landscape";
   $("#orientNote").innerHTML = $("#printNote").innerHTML = t("pSetPage", { dir });
-  $("#printHelp").innerHTML = t("pPrintHelp", { dir });
+  $("#printHelp").innerHTML = t("pPrintHelp", { dir, paper: p.label });
+  $$("[data-paper]").forEach((el) => (el.textContent = t("pTipSheet", { paper: p.label })));
   if (img) {
     const ch = crop.w / aspect();
     for (const [id, v] of [["#cropX", crop.cx - crop.w / 2], ["#cropY", crop.cy - ch / 2], ["#cropW", crop.w], ["#cropH", ch]]) {
@@ -614,7 +615,7 @@ $("#sizeSel").onchange = (e) => {
 $("#cw").onchange = $("#ch").onchange = readCustom;
 $("#unit").onchange = fillCustom;
 
-$("#orient").onchange = () => {
+$("#orient").onchange = $("#paperSel").onchange = () => {
   rearrange();
   setPageSize();
   update();
@@ -782,15 +783,16 @@ async function download(canvas, type, name) {
   } catch (e) { console.error(e); showError("pErrSave"); }
 }
 const stamp = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+const sheetName = () => `ruhi-${$("#paperSel").value}-${stamp()}`;
 const photoName = () => `ruhi-passport-${Math.round(size.w)}x${Math.round(size.h)}mm-${stamp()}`;
-$("#dlJpg").onclick = () => download(sheet, "image/jpeg", "ruhi-4x6-" + stamp());
-$("#dlPng").onclick = () => download(sheet, "image/png", "ruhi-4x6-" + stamp());
+$("#dlJpg").onclick = () => download(sheet, "image/jpeg", sheetName());
+$("#dlPng").onclick = () => download(sheet, "image/png", sheetName());
 $("#dlPhoto").onclick = () => download(photo, "image/jpeg", photoName());
 $("#dlPhotoPng").onclick = () => download(photo, "image/png", photoName());
 
 // ---------- print ----------
 function setPageSize() {
-  const p = paper(), w = p.w / 300 + "in", h = p.h / 300 + "in";
+  const { cssW: w, cssH: h } = paper();
   $("#pageStyle").textContent = `@page { size: ${w} ${h}; margin: 0; } :root { --pw: ${w}; --ph: ${h}; }`;
 }
 $("#printBtn").onclick = async () => {

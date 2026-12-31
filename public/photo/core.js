@@ -1,14 +1,29 @@
-// Passport Photo Maker — pure calculations (units, 4x6 layout, DPI metadata).
+// Passport Photo Maker — pure calculations (units, sheet layout, DPI metadata).
 // No DOM access, so it can also be run with Node.
 const Core = (() => {
   const DPI = 300;
-  const PAPER = { landscape: { w: 6 * DPI, h: 4 * DPI }, portrait: { w: 4 * DPI, h: 6 * DPI } };
+  // Paper sizes, short side first. `edge` is a blank border (mm) kept on papers that
+  // ordinary printers cannot print to the edge of.
+  const PAPERS = {
+    "4x6": { label: "4 × 6 inch", w: 4, h: 6, unit: "in", edge: 0 },
+    "5x7": { label: "5 × 7 inch", w: 5, h: 7, unit: "in", edge: 3 },
+    a4: { label: "A4", w: 210, h: 297, unit: "mm", edge: 5 },
+  };
   const SIZES = { in35: { w: 35, h: 45 }, std2: { w: 50.8, h: 50.8 } }; // millimetres
 
   const mmToPx = (mm) => Math.round((mm / 25.4) * DPI);
   const pxToMm = (px) => (px / DPI) * 25.4;
   const toMm = (v, unit) => (unit === "in" ? v * 25.4 : unit === "px" ? pxToMm(v) : v);
   const fromMm = (mm, unit) => (unit === "in" ? +(mm / 25.4).toFixed(3) : unit === "px" ? mmToPx(mm) : +mm.toFixed(2));
+
+  // Sheet in pixels for a paper and direction, plus its exact size for the CSS @page rule
+  function paper(key, orient) {
+    const p = PAPERS[key], [a, b] = orient === "landscape" ? [p.h, p.w] : [p.w, p.h];
+    const px = (v) => (p.unit === "in" ? v * DPI : mmToPx(v));
+    return { label: p.label, w: px(a), h: px(b), edge: mmToPx(p.edge), cssW: a + p.unit, cssH: b + p.unit };
+  }
+  // The part of the sheet that copies may be arranged in
+  const usable = (sheet) => ({ w: sheet.w - 2 * sheet.edge, h: sheet.h - 2 * sheet.edge });
 
   // How many w×h boxes fit on the sheet with the given gap and margin
   function grid(sheet, w, h, gap, margin) {
@@ -77,6 +92,6 @@ const Core = (() => {
     return out;
   }
 
-  return { DPI, PAPER, SIZES, mmToPx, pxToMm, toMm, fromMm, grid, fit, positions, jpegWithDpi, pngWithDpi, crc32 };
+  return { DPI, PAPERS, paper, usable, SIZES, mmToPx, pxToMm, toMm, fromMm, grid, fit, positions, jpegWithDpi, pngWithDpi, crc32 };
 })();
 if (typeof module !== "undefined") module.exports = Core;
